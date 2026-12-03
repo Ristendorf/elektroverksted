@@ -336,3 +336,13 @@ svg.fig polyline.off { stroke-dasharray: 4 4; opacity: .6; }
 .step-dots button { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 0; background: var(--line); cursor: pointer; }
 .step-dots button.on { background: var(--accent); }
 tr.hl td { background: var(--accent-soft); }
+
+/* Strømkostnad-søyler (kapittel 4) */
+.kwh-bars { display: grid; gap: 6px; margin: 6px 0 12px; }
+.kwh-row { display: grid; grid-template-columns: 9.5em 1fr 7em; gap: 10px; align-items: center; font-size: .88rem; color: var(--ink-2); }
+.kwh-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.kwh-track { height: 12px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.kwh-fill { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+.kwh-row.me { color: var(--ink); font-weight: 700; }
+.kwh-row.me .kwh-fill { background: var(--hot); }
+@media (max-width: 520px) { .kwh-row { grid-template-columns: 7em 1fr 5.5em; font-size: .8rem; } }
