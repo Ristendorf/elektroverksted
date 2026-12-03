@@ -340,6 +340,13 @@
         ask: [{ label: 'T', unit: 's', value: Tp }, { label: 'f', unit: 'Hz', value: 1 / Tp }, { label: 'ω', unit: 'rad/s', value: PI2 / Tp }],
         solution: EV.steps([`T = ${num(div)}·${num(td)} ms = <b>${si(Tp, 's')}</b>`, `f = 1/T = <b>${si(1 / Tp, 'Hz')}</b>`, `ω = 2π·f = <b>${num(PI2 / Tp, 4)} rad/s</b>`]) };
     } },
+    { id: 'polpar', title: 'Frekvens fra generatoren', gen() {
+      const p = R.pick([1, 2, 3, 4, 6]), fr = R.pick([50, 60]);
+      const n = 60 * fr / p;
+      return { q: `En generator har <b>${2 * p} poler</b> (${p} polpar) og skal gi <b>${fr} Hz</b>. Hvilket turtall må den ha? Hvilken frekvens får du hvis turtallet faller med 2 %?`,
+        ask: [{ label: 'n', unit: 'o/min', value: n }, { label: 'f ved −2 %', unit: 'Hz', value: fr * 0.98 }],
+        solution: EV.steps([`f = p·n/60 med p = antall polpar, så n = 60·f/p = 60·${fr}/${p} = <b>${num(n)} o/min</b>`, `Frekvensen følger turtallet: f = ${fr}·0,98 = <b>${num(fr * 0.98, 4)} Hz</b>`]) };
+    } },
     { id: 'momentan', title: 'Momentanverdi', gen() {
       const Im = R.pick([5, 10, 14.1, 20]), fr = R.pick([50, 60]), ms = R.pick([1, 2, 3, 4, 7]);
       const i = Im * Math.sin(PI2 * fr * ms / 1000);
@@ -420,6 +427,11 @@
       { id: 'sinus', kicker: '7.1', title: 'Hvordan vekselspenning lages', render(s) {
         s.append(el('p', { html: 'En generator har en spole som roterer i et magnetfelt (eller en magnet som roterer inni en spole). Når spolen dreier, endrer fluksen seg hele tiden, og spenningen blir en <b>sinuskurve</b>. Med N vindinger og fart v på spolesidene er e = 2·N·B·l·v når spolesidene skjærer feltet vinkelrett.' }));
         genFigure(s);
+        s.append(
+          EV.formula('f = p·n / 60', 'p = antall <b>polpar</b>, n = turtall i o/min. Med p = antall <b>poler</b> blir det f = p·n/120.'),
+          EV.callout('trap', 'Poler eller polpar?', 'Bøkene bruker p ulikt. En generator med 2 poler (1 polpar) må gå 3000 o/min for å gi 50 Hz: f = 1·3000/60 = 50 Hz, eller f = 2·3000/120 = 50 Hz. Sjekk alltid hva p betyr i oppgaven.'),
+          EV.callout('note', 'Generator under last', 'Spenningen faller når generatoren belastes, også ved konstant turtall. Det skyldes indre impedans og ankerreaksjon. I kraftverk holder en turtallsregulator frekvensen og en spenningsregulator (AVR) spenningen oppe.')
+        );
       } },
       { id: 'storrelser', kicker: '7.2', title: 'Størrelsene på en vekselspenning', render(s) {
         s.append(
@@ -464,7 +476,7 @@
           el('h3', { text: 'Komplekse tall' }),
           el('p', { html: 'Med komplekse tall kan du regne med visere som tall. Realdelen er resistansen, og imaginærdelen (merket j) er reaktansen: Z = R + jX<sub>L</sub> for en spole og Z = R − jX<sub>C</sub> for en kondensator. j² = −1. Impedanser i serie legges sammen del for del.' }),
           EV.callout('book', 'Boka s. 127', 'Ved divisjon er nevneren feil. (c + jd)(c − jd) = c² − j²d² = <b>c² + d²</b>, fordi j² = −1. Riktig: (a + jb)/(c + jd) = (ac + bd)/(c² + d²) − j·(ad − bc)/(c² + d²).'),
-          EV.callout('book', 'Boka s. 129–130', 'Z = R − jXx skal være Z = R − jX<sub>C</sub>. På s. 130 blir U<sub>R</sub> = 218 V fordi boka regner med I = 1,4543 A. Med avrundet I = 1,45 A får du 217,5 V. Hold flere desimaler i mellomregningene.')
+          EV.callout('book', 'Boka s. 128–130', 'Figur 183 på s. 128 bruker 220 V. Utregningene stemmer for 220 V, men nettspenningen i dag er 230 V. På s. 129 skal Z = R − jXx være Z = R − jX<sub>C</sub>. På s. 130 blir U<sub>R</sub> = 218 V fordi boka regner med I = 1,4543 A. Med avrundet I = 1,45 A får du 217,5 V. Hold flere desimaler i mellomregningene.')
         );
       } },
       { id: 'labb', kicker: 'Labb', title: 'Mål med oscilloskopet', kind: 'lab', render: labSection },

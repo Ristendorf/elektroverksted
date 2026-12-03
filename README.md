@@ -44,6 +44,7 @@ js/app.js             navigasjon, forside og pensumliste
 js/presets.js         eksempelkretser og byggehjelp for kretser
 js/kapitler/kapN.js   ett kapittel per fil
 tests/solver.test.js  tester for kretsløseren: node tests/solver.test.js
+tests/oppgaver.test.js  kjører alle regneoppgavene og sjekker at fasiten stemmer med løsningen: node tests/oppgaver.test.js
 ```
 
 Et nytt kapittel lages som en ny fil i `js/kapitler/` som kaller
