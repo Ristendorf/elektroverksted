@@ -36,7 +36,8 @@ Ingen pakker må installeres.
 | Øving: prøvemodus, klasseprøve via lenke, repetisjon av feil, ukas utfordring | ferdig |
 | Feilsøkingsoppdrag og koblingsoppgaver | ferdig |
 | Formelark (utskrift), søk og fremgangsside med eksport/import | ferdig |
-| Generator, elmotorer (3D), PLS | kommer |
+| Slik virker det: 3D-modeller av asynkronmotor, spole, kontaktor, automatsikring, transformator og jordfeilbryter | ferdig |
+| Generator, PLS | kommer |
 
 ## Oppbygging
 
@@ -54,8 +55,13 @@ js/practice.js        øvingsmodusene: prøve, klasseprøve, repetisjon, fremgan
 js/utfordring.js      ukas utfordring (større oppgaver på tvers av kapitlene)
 js/feilsok.js         feilsøkingsoppdrag (skjult feil i en kurs, mål deg fram)
 js/kobling.js         koblingsoppgaver (lysbrytere, stikkontakter, motor i stjerne og trekant)
+js/m3d.js             liten 3D-motor uten avhengigheter (canvas, flate polygoner, sprengskisse)
+js/modeller.js        3D-modellene motor og spole (+ felles hjelpere)
+js/modeller2.js       3D-modellene kontaktor, automatsikring, transformator og jordfeilbryter
+js/virker.js          sidene «Slik virker det»
 tests/solver.test.js  tester for kretsløseren: node tests/solver.test.js
 tests/oppgaver.test.js  kjører alle regneoppgavene og utfordringene og sjekker at fasiten stemmer med løsningen: node tests/oppgaver.test.js
+tests/m3d.test.js       sjekker at 3D-formene er lukkede og har normalene ut: node tests/m3d.test.js
 tests/kobling.test.js   sjekker at koblingsoppgavene godkjenner løsningen og fanger typiske feil: node tests/kobling.test.js
 ```
 

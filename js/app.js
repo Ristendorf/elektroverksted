@@ -19,7 +19,7 @@
     { nr: 11, id: 'kap11', title: 'Energiforsyningssystemer', blurb: 'TN-, TT- og IT-nett. Hvor går feilstrømmen ved jordfeil?' },
     { nr: 12, id: 'kap12', title: 'Måling på trefasesystemer', blurb: 'Isolasjonsmåling, jordfeil, kortslutningsstrøm og harmoniske strømmer.' },
     { nr: '+', id: 'generator', title: 'Generatoren', blurb: 'Polpar, turtall og frekvens. Regulering under last.' },
-    { nr: '+', id: 'motor', title: 'Elmotor-verkstedet', blurb: '3D-motorer du kan se inni og ta fra hverandre.' },
+    { nr: '+', id: 'virker', title: 'Slik virker det', blurb: '3D-modeller av motor, spole, kontaktor, automatsikring, transformator og jordfeilbryter. Se inni og ta dem fra hverandre.', href: '#/virker' },
     { nr: '+', id: 'pls', title: 'PLS', blurb: 'Stigediagram og simulerte anlegg med oppgaver.' }
   ];
 
@@ -46,6 +46,7 @@
       el('nav', { class: 'topnav' }, [
         el('a', { href: '#/', 'data-nav': 'home', text: 'Kapitler' }),
         el('a', { href: '#/labbenk', 'data-nav': 'labbenk', text: 'Labbenken' }),
+        el('a', { href: '#/virker', 'data-nav': 'virker', text: 'Slik virker det' }),
         el('a', { href: '#/oving', 'data-nav': 'oving', text: 'Øving' }),
         el('a', { href: '#/formler', 'data-nav': 'formler', text: 'Formler' }),
         el('a', { href: '#/fremgang', 'data-nav': 'fremgang', text: 'Fremgang' }),
@@ -70,10 +71,10 @@
     ]));
     const grid = el('div', { class: 'cards' });
     for (const c of EV.chapters) {
-      const ready = !!c.render;
+      const ready = !!(c.render || c.href);
       const isCurrent = c.nr === current;
       const q = EV.store.get('quiz:' + c.id, null);
-      const card = el(ready ? 'a' : 'div', { class: 'card' + (ready ? '' : ' soon') + (isCurrent ? ' current' : ''), href: ready ? '#/kapittel/' + c.id : null }, [
+      const card = el(ready ? 'a' : 'div', { class: 'card' + (ready ? '' : ' soon') + (isCurrent ? ' current' : ''), href: ready ? (c.href || '#/kapittel/' + c.id) : null }, [
         el('div', { class: 'card-top' }, [
           el('span', { class: 'card-nr', text: c.nr === '+' ? '+' : String(c.nr).padStart(2, '0') }),
           isCurrent ? el('span', { class: 'badge now', text: 'Dere er her' }) : null,
