@@ -346,3 +346,9 @@ tr.hl td { background: var(--accent-soft); }
 .kwh-row.me { color: var(--ink); font-weight: 700; }
 .kwh-row.me .kwh-fill { background: var(--hot); }
 @media (max-width: 520px) { .kwh-row { grid-template-columns: 7em 1fr 5.5em; font-size: .8rem; } }
+
+/* Oppgaver i simulatorer */
+.sim-tasks { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.sim-tasks h4 { margin: 0 0 10px; }
+.figure + .sim-tasks { margin-top: -4px; }
+.lcd { font: 700 1.25rem ui-monospace, Consolas, monospace; background: #0d1a12; color: #7dfca0; padding: 6px 10px; border-radius: 8px; display: inline-block; min-width: 7em; text-align: right; }

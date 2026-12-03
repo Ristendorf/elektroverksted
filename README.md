@@ -21,7 +21,8 @@ Ingen pakker må installeres.
 | Kapittel 2 Serie og parallell | ferdig |
 | Kapittel 3 Teoremer for likestrømskretser | ferdig |
 | Kapittel 4 Effekt og energi | ferdig |
-| Kapittel 5–12, generator, elmotorer, PLS | kommer |
+| Kapittel 5 Magnetisme | ferdig |
+| Kapittel 6–12, generator, elmotorer, PLS | kommer |
 
 ## Oppbygging
 

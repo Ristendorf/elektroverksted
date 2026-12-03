@@ -262,8 +262,127 @@
     },
     terminal(x, y, label) {
       return S('g', {}, [S('circle', { cx: x, cy: y, r: 5, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }), label ? S('text', { x: x + 9, y: y + 5, text: label, style: 'font-weight:700' }) : null]);
-    }
+    },
+    /** Instrument: sirkel med bokstav (V, A, W, Ω …) */
+    meter(x, y, letter, color) {
+      const c = color || 'var(--ink)';
+      return S('g', {}, [
+        S('circle', { cx: x, cy: y, r: 16, fill: 'var(--surface)', stroke: c, 'stroke-width': 2 }),
+        S('text', { x, y: y + 5, 'text-anchor': 'middle', text: letter, style: 'font-weight:700;font-size:14px;fill:' + c })
+      ]);
+    },
+    /** Spole (fire buer), sentrum (x, y), 52 px lang */
+    coil(x, y, horiz, label, value, opts) {
+      opts = opts || {};
+      let d = '';
+      for (let i = 0; i < 4; i++) d += horiz ? `M${x - 26 + i * 13},${y} a6.5,6.5 0 0 1 13,0 ` : `M${x},${y - 26 + i * 13} a6.5,6.5 0 0 1 0,13 `;
+      const g = S('g', { opacity: opts.opacity == null ? null : opts.opacity }, [S('path', { d, fill: 'none', stroke: opts.stroke || 'var(--ink)', 'stroke-width': 2.5 })]);
+      if (opts.core) g.appendChild(S('line', horiz ? { x1: x - 26, y1: y - 12, x2: x + 26, y2: y - 12, stroke: 'var(--ink)', 'stroke-width': 2 } : { x1: x - 12, y1: y - 26, x2: x - 12, y2: y + 26, stroke: 'var(--ink)', 'stroke-width': 2 }));
+      if (label) g.appendChild(S('text', horiz ? { x, y: y - 16, 'text-anchor': 'middle', text: label, style: 'font-weight:600' } : { x: x + 14, y: y - 4, text: label, style: 'font-weight:600' }));
+      if (value) g.appendChild(S('text', horiz ? { x, y: y + 22, 'text-anchor': 'middle', text: value } : { x: x + 14, y: y + 16, text: value }));
+      return g;
+    },
+    /** Kondensator (to plater), sentrum (x, y) */
+    capacitor(x, y, horiz, label, value, opts) {
+      opts = opts || {};
+      const st = { stroke: opts.stroke || 'var(--ink)', 'stroke-width': 3 };
+      const g = S('g', { opacity: opts.opacity == null ? null : opts.opacity }, horiz ? [
+        S('rect', { x: x - 4, y: y - 3, width: 8, height: 6, fill: 'var(--surface)' }),
+        S('line', Object.assign({ x1: x - 5, y1: y - 14, x2: x - 5, y2: y + 14 }, st)), S('line', Object.assign({ x1: x + 5, y1: y - 14, x2: x + 5, y2: y + 14 }, st))
+      ] : [
+        S('rect', { x: x - 3, y: y - 4, width: 6, height: 8, fill: 'var(--surface)' }),
+        S('line', Object.assign({ x1: x - 14, y1: y - 5, x2: x + 14, y2: y - 5 }, st)), S('line', Object.assign({ x1: x - 14, y1: y + 5, x2: x + 14, y2: y + 5 }, st))
+      ]);
+      if (label) g.appendChild(S('text', horiz ? { x, y: y - 20, 'text-anchor': 'middle', text: label, style: 'font-weight:600' } : { x: x + 20, y: y - 4, text: label, style: 'font-weight:600' }));
+      if (value) g.appendChild(S('text', horiz ? { x, y: y + 30, 'text-anchor': 'middle', text: value } : { x: x + 20, y: y + 16, text: value }));
+      return g;
+    },
+    /** Vekselspenningskilde (sirkel med sinus) */
+    acSource(x, y, label, opts) {
+      opts = opts || {};
+      return S('g', {}, [
+        S('circle', { cx: x, cy: y, r: 16, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }),
+        S('path', { d: `M${x - 9},${y} q4.5,-10 9,0 t9,0`, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2 }),
+        label ? S('text', Object.assign({ y: y + 5, text: label }, opts.labelRight ? { x: x + 22 } : { x: x - 22, 'text-anchor': 'end' })) : null
+      ]);
+    },
+    text(x, y, t, style, anchor) { return S('text', { x, y, text: t, style: style || 'font-size:13px', 'text-anchor': anchor || null }); }
   };
+
+  /** Graf med akser og kurver. o: {x0,y0,w,h,xs:[min,max],ys:[min,max],logx,xl,yl,curves:[{fn,color,dash,n,width}]}. Returnerer {fx, fy}. */
+  EV.plot = function (g, o) {
+    const { x0, y0, w, h } = o, lx = o.logx;
+    const fx = x => x0 + (lx ? Math.log(x / o.xs[0]) / Math.log(o.xs[1] / o.xs[0]) : (x - o.xs[0]) / (o.xs[1] - o.xs[0])) * w;
+    const fy = y => y0 - (y - o.ys[0]) / (o.ys[1] - o.ys[0]) * h;
+    const yAxis = o.ys[0] < 0 && o.ys[1] > 0 ? fy(0) : y0;
+    g.append(
+      S('line', { x1: x0, y1: yAxis, x2: x0 + w, y2: yAxis, class: 'axis' }), S('line', { x1: x0, y1: y0, x2: x0, y2: y0 - h, class: 'axis' }),
+      o.xl ? S('text', { x: x0 + w, y: yAxis + 18, 'text-anchor': 'end', text: o.xl, style: 'font-size:12px' }) : S('g'),
+      o.yl ? S('text', { x: x0 + 4, y: y0 - h - 6, text: o.yl, style: 'font-size:12px' }) : S('g')
+    );
+    (o.curves || []).forEach(c => {
+      const n = c.n || 200, pts = [];
+      for (let i = 0; i <= n; i++) {
+        const x = lx ? o.xs[0] * Math.pow(o.xs[1] / o.xs[0], i / n) : o.xs[0] + (o.xs[1] - o.xs[0]) * i / n;
+        const y = c.fn(x);
+        if (isFinite(y)) pts.push(fx(x).toFixed(1) + ',' + EV.clamp(fy(y), y0 - h - 20, y0 + 20).toFixed(1));
+      }
+      g.appendChild(S('polyline', { points: pts.join(' '), fill: 'none', stroke: c.color || 'var(--accent)', 'stroke-width': c.width || 2.5, 'stroke-dasharray': c.dash || null }));
+    });
+    return { fx, fy };
+  };
+
+  /** Viserdiagram: piler. vecs: [{re, im, color, label, x0, y0, lx, ly}], scale = px per enhet */
+  EV.phasors = function (g, cx, cy, vecs, scale) {
+    vecs.forEach(p => {
+      const sx = p.x0 != null ? p.x0 : cx, sy = p.y0 != null ? p.y0 : cy;
+      const ex = sx + p.re * scale, ey = sy - p.im * scale;
+      if (Math.hypot(ex - sx, ey - sy) < 2) return;
+      g.appendChild(EV.sym.arrow(sx, sy, ex, ey, null, p.color));
+      if (p.label) g.appendChild(S('text', { x: ex + (p.lx != null ? p.lx : 6), y: ey + (p.ly != null ? p.ly : -6), text: p.label, style: `fill:${p.color || 'var(--hot)'};font-weight:700;font-size:13px` }));
+    });
+  };
+
+  /** Oppgaveliste for simulatorer utenfor labbenken. tasks: [{text, hint, check(state)}]. Kall update(state) etter hver endring. */
+  EV.taskList = function (tasks, title) {
+    const box = el('div', { class: 'sim-tasks' });
+    const done = new Set();
+    function update(state) {
+      EV.clear(box);
+      box.appendChild(el('h4', { text: title || 'Oppgaver' }));
+      const ol = el('ol', { class: 'tasklist' });
+      tasks.forEach((t, i) => {
+        let ok = false;
+        try { ok = !!t.check(state); } catch (e) { ok = false; }
+        const was = done.has(i);
+        if (ok) done.add(i);
+        const d = done.has(i);
+        ol.appendChild(el('li', { class: d ? 'done' + (!was ? ' just' : '') : '' }, [
+          el('span', { class: 'check', 'aria-hidden': 'true', text: d ? '✓' : '' }),
+          el('div', {}, [el('span', { html: t.text }), (!d && t.hint) ? el('details', {}, [el('summary', { text: 'Hint' }), el('p', { class: 'small', html: t.hint })]) : null])
+        ]));
+      });
+      box.appendChild(ol);
+      if (done.size === tasks.length) box.appendChild(el('p', { class: 'success', text: 'Alle oppgavene er løst. Bra jobba!' }));
+    }
+    return { el: box, update };
+  };
+
+  /** Komplekse tall for vekselstrøm */
+  EV.cx = {
+    c: (re, im) => ({ re, im: im || 0 }),
+    add: (a, b) => ({ re: a.re + b.re, im: a.im + b.im }),
+    sub: (a, b) => ({ re: a.re - b.re, im: a.im - b.im }),
+    mul: (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }),
+    div: (a, b) => { const d = b.re * b.re + b.im * b.im; return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d }; },
+    inv: b => { const d = b.re * b.re + b.im * b.im; return { re: b.re / d, im: -b.im / d }; },
+    abs: a => Math.hypot(a.re, a.im),
+    arg: a => Math.atan2(a.im, a.re),
+    polar: (r, ph) => ({ re: r * Math.cos(ph), im: r * Math.sin(ph) }),
+    scale: (a, k) => ({ re: a.re * k, im: a.im * k })
+  };
+  EV.deg = r => r * 180 / Math.PI;
+  EV.rad = d => d * Math.PI / 180;
 
   /** Segmentknapper: EV.segmented([{value,label}], initial, onchange) */
   EV.segmented = function (items, initial, onchange) {
