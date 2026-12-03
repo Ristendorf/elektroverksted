@@ -24,7 +24,8 @@ Ingen pakker må installeres.
 | Kapittel 5 Magnetisme | ferdig |
 | Kapittel 6 Elektrostatikk og kondensatorer | ferdig |
 | Kapittel 7 Vekselspenning | ferdig |
-| Kapittel 8–12, generator, elmotorer, PLS | kommer |
+| Kapittel 8 Effekt og effektfaktor | ferdig |
+| Kapittel 9–12, generator, elmotorer, PLS | kommer |
 
 ## Oppbygging
 
