@@ -98,7 +98,7 @@ window.EV = window.EV || {};
   /** Leser tall skrevet av eleven: "1,5", "1.5", "2k2", "4,7 k", "100m", "3 µ", "2e-3" */
   EV.parseNum = function (str) {
     if (str == null) return NaN;
-    let s = String(str).trim().replace(/\s+/g, '').replace(/ /g, '').replace(/[ΩVAWHFSs°C]+$/g, '');
+    let s = String(str).trim().replace(/\s+/g, '').replace(/ /g, '').replace(/VAr$|var$/, '').replace(/[ΩVAWHFSs°C]+$/g, '');
     if (!s) return NaN;
     s = s.replace(',', '.').replace('·10^', 'e').replace('*10^', 'e').replace('x10^', 'e');
     const mult = { k: 1e3, K: 1e3, M: 1e6, G: 1e9, m: 1e-3, u: 1e-6, 'µ': 1e-6, n: 1e-9, p: 1e-12 };
