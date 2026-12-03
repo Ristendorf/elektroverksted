@@ -19,7 +19,8 @@ Ingen pakker må installeres.
 | Labbenken (fritt koblingsbrett med V-, A- og Ω-meter) | ferdig |
 | Kapittel 1 Grunnbegreper | ferdig |
 | Kapittel 2 Serie og parallell | ferdig |
-| Kapittel 3–12, generator, elmotorer, PLS | kommer |
+| Kapittel 3 Teoremer for likestrømskretser | ferdig |
+| Kapittel 4–12, generator, elmotorer, PLS | kommer |
 
 ## Oppbygging
 

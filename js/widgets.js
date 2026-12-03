@@ -211,6 +211,83 @@
     ]);
   };
 
+  /* ---------- Skjemasymboler til figurer (SVG) ---------- */
+  const S = EV.svg;
+  EV.sym = {
+    wire(pts, opts) {
+      opts = opts || {};
+      return S('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: opts.color || 'var(--wire)', 'stroke-width': opts.width || 2.5, 'stroke-dasharray': opts.dash || null, opacity: opts.opacity == null ? null : opts.opacity });
+    },
+    dot(x, y) { return S('circle', { cx: x, cy: y, r: 4, fill: 'var(--ink)' }); },
+    /** Motstand med sentrum (x, y). label over/til høyre, value under/til høyre */
+    resistor(x, y, horiz, label, value, opts) {
+      opts = opts || {};
+      const g = S('g', { opacity: opts.opacity == null ? null : opts.opacity });
+      const st = { fill: opts.fill || 'var(--surface)', stroke: opts.stroke || 'var(--ink)', 'stroke-width': 2 };
+      g.appendChild(S('rect', Object.assign(horiz ? { x: x - 26, y: y - 10, width: 52, height: 20 } : { x: x - 10, y: y - 26, width: 20, height: 52 }, st)));
+      if (label) g.appendChild(S('text', horiz ? { x, y: y - 18, 'text-anchor': 'middle', text: label, style: 'font-weight:600' } : { x: x + 18, y: y - 4, text: label, style: 'font-weight:600' }));
+      if (value) g.appendChild(S('text', horiz ? { x, y: y + 30, 'text-anchor': 'middle', text: value } : { x: x + 18, y: y + 16, text: value }));
+      return g;
+    },
+    /** Spenningskilde med pluss oppover (vertikal) */
+    battery(x, y, label, opts) {
+      opts = opts || {};
+      return S('g', { opacity: opts.opacity == null ? null : opts.opacity }, [
+        S('line', { x1: x - 16, y1: y - 5, x2: x + 16, y2: y - 5, stroke: 'var(--ink)', 'stroke-width': 2.5 }),
+        S('line', { x1: x - 9, y1: y + 5, x2: x + 9, y2: y + 5, stroke: 'var(--ink)', 'stroke-width': 6 }),
+        S('text', { x: x + 20, y: y - 9, text: '+', style: 'font-weight:700' }),
+        label ? S('text', Object.assign({ y: y + 5, text: label }, opts.labelRight ? { x: x + 22 } : { x: x - 22, 'text-anchor': 'end' })) : null
+      ]);
+    },
+    /** Strømkilde (sirkel med pil oppover) */
+    currentSource(x, y, label) {
+      return S('g', {}, [
+        S('circle', { cx: x, cy: y, r: 16, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }),
+        S('line', { x1: x, y1: y + 9, x2: x, y2: y - 7, stroke: 'var(--ink)', 'stroke-width': 2 }),
+        S('path', { d: `M${x - 5},${y - 4} L${x},${y - 11} L${x + 5},${y - 4} Z`, fill: 'var(--ink)' }),
+        label ? S('text', { x: x - 22, y: y + 5, 'text-anchor': 'end', text: label }) : null
+      ]);
+    },
+    /** Pil langs en linje, for strømretning */
+    arrow(x1, y1, x2, y2, label, color) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const c = color || 'var(--hot)';
+      const hx = x2 - 9 * Math.cos(ang), hy = y2 - 9 * Math.sin(ang);
+      const px = -Math.sin(ang) * 5, py = Math.cos(ang) * 5;
+      return S('g', {}, [
+        S('line', { x1, y1, x2: hx, y2: hy, stroke: c, 'stroke-width': 2.5 }),
+        S('path', { d: `M${x2},${y2} L${hx + px},${hy + py} L${hx - px},${hy - py} Z`, fill: c }),
+        label ? S('text', Math.abs(y2 - y1) > Math.abs(x2 - x1) ? { x: Math.max(x1, x2) + 8, y: (y1 + y2) / 2 + 4, text: label, style: `fill:${c};font-weight:600;font-size:13px` } : { x: (x1 + x2) / 2 + px * 2.4, y: (y1 + y2) / 2 + py * 2.4 + 4, 'text-anchor': 'middle', text: label, style: `fill:${c};font-weight:600;font-size:13px` }) : null
+      ]);
+    },
+    terminal(x, y, label) {
+      return S('g', {}, [S('circle', { cx: x, cy: y, r: 5, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }), label ? S('text', { x: x + 9, y: y + 5, text: label, style: 'font-weight:700' }) : null]);
+    }
+  };
+
+  /** Segmentknapper: EV.segmented([{value,label}], initial, onchange) */
+  EV.segmented = function (items, initial, onchange) {
+    const seg = el('div', { class: 'seg', role: 'group' });
+    let cur = initial;
+    items.forEach(it => {
+      const b = el('button', { type: 'button', 'aria-pressed': String(it.value === cur), onclick: () => {
+        cur = it.value;
+        seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === String(cur))));
+        onchange(cur);
+      }, 'data-v': String(it.value) }, it.label);
+      seg.appendChild(b);
+    });
+    return seg;
+  };
+
+  /** Figurramme med tittel og bildetekst */
+  EV.figure = function (title, cap) {
+    const f = el('div', { class: 'figure' });
+    if (title) f.appendChild(el('h3', { html: title }));
+    if (cap) f.appendChild(el('div', { class: 'cap', html: cap }));
+    return f;
+  };
+
   /** Liten «nøkkeltall»-flis */
   EV.stat = function (label, valueEl, cls) {
     return el('div', { class: 'stat ' + (cls || '') }, [el('span', { class: 'stat-label', html: label }), valueEl]);
