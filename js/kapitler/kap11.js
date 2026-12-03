@@ -316,6 +316,7 @@
   }
 
   EV.registerChapter('kap11', {
+    generators: GEN,
     lead: 'TN, TT og IT: hvordan nettet er jordet, avgjør hvor stor feilstrømmen blir og hva som kobler ut. Her følger du feilstrømmen og ser når en person er i fare.',
     question: 'Hvorfor løser ikke automatsikringen ut ved jordfeil i et TT-anlegg?',
     render

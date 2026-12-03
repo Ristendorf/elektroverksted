@@ -360,6 +360,7 @@
   }
 
   EV.registerChapter('kap10', {
+    generators: GEN,
     lead: 'Tre spenninger, 120° forskjøvet. Her ser du hvorfor √3 dukker opp, kobler laster i stjerne og trekant, og finner ut hva som skjer når nøytrallederen ryker.',
     question: 'Hvorfor kan 10 A i hver av tre faser gi 0 A i nøytrallederen?',
     render

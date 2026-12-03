@@ -335,6 +335,7 @@
   }
 
   EV.registerChapter('kap8', {
+    generators: GEN,
     lead: 'Hvorfor viser wattmeteret mindre enn spenning ganger strøm? Her lærer du forskjellen på P, Q og S, hva effektfaktoren betyr, og hvordan du leser merkeskiltet på en motor.',
     question: 'Hvorfor trekker en motor mer strøm enn effekten på skiltet tilsier?',
     render

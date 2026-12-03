@@ -30,11 +30,6 @@
     Object.assign(ch, def);
   };
 
-  const LINKS = {
-    formelsamling: 'https://claude.ai/artifact/F2oY6LisHsUaowCw9sYk1e',
-    ovingsapp: 'https://claude.ai/artifact/SSiBcy7d2FbyrvZWw1mUgr'
-  };
-  EV.LINKS = LINKS;
 
   /* ---------- Topplinje ---------- */
   function header() {
@@ -51,7 +46,10 @@
       el('nav', { class: 'topnav' }, [
         el('a', { href: '#/', 'data-nav': 'home', text: 'Kapitler' }),
         el('a', { href: '#/labbenk', 'data-nav': 'labbenk', text: 'Labbenken' }),
-        el('a', { href: LINKS.formelsamling, target: '_blank', rel: 'noopener', text: 'Formelsamling ↗' }),
+        el('a', { href: '#/oving', 'data-nav': 'oving', text: 'Øving' }),
+        el('a', { href: '#/formler', 'data-nav': 'formler', text: 'Formler' }),
+        el('a', { href: '#/fremgang', 'data-nav': 'fremgang', text: 'Fremgang' }),
+        el('a', { href: '#/sok', 'data-nav': 'sok', class: 'nav-search', title: 'Søk', 'aria-label': 'Søk', html: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' }),
         themeBtn
       ])
     ]);
@@ -66,6 +64,7 @@
       el('p', { class: 'lead', text: 'Interaktive forklaringer til hvert kapittel i elektroteknikk. Bygg kretser, mål med ekte instrumenter og regn oppgaver med løsningsforslag.' }),
       el('div', { class: 'hero-actions' }, [
         el('a', { class: 'btn', href: '#/kapittel/kap1' }, 'Start med kapittel 1'),
+        el('a', { class: 'btn ghost', href: '#/oving' }, 'Øv til prøven'),
         el('a', { class: 'btn ghost', href: '#/labbenk' }, 'Åpne labbenken')
       ])
     ]));
@@ -88,6 +87,15 @@
       grid.appendChild(card);
     }
     main.appendChild(el('section', { class: 'home-chapters' }, [el('h2', { text: 'Kapitlene' }), grid]));
+
+    const due = EV.progress ? EV.progress.due().length : 0;
+    main.appendChild(el('section', { class: 'home-chapters' }, [el('h2', { text: 'Øving' }), el('div', { class: 'cards practice-cards' }, [
+      ['#/utfordring', 'Ukas utfordring', 'En større praktisk oppgave som bruker flere kapitler. Ny hver uke.'],
+      ['#/prove', 'Prøvemodus', 'Velg kapitler, antall oppgaver og tid. Lag en lenke, så får hele klassen de samme oppgavene.'],
+      ['#/repetisjon', 'Repetisjon' + (due ? ' (' + due + ')' : ''), 'Oppgavetyper du har bommet på, kommer tilbake til du får dem til.'],
+      ['#/feilsok', 'Feilsøking', 'Finn feilen i en kurs med så få målinger som mulig.'],
+      ['#/kobling', 'Koblingsoppgaver', 'Lysbryter, trappekobling, korskobling, stikkontakter og motor i stjerne og trekant.']
+    ].map(([h, t, p]) => el('a', { class: 'card', href: h }, [el('h3', { text: t }), el('p', { text: p })])))]));
 
     main.appendChild(el('section', { class: 'how' }, [
       el('h2', { text: 'Slik er hvert kapittel bygd opp' }),
@@ -146,6 +154,12 @@
       navKey = 'labbenk';
       document.title = 'Labbenken · Elektroverkstedet';
       lab(main);
+    } else if (EV.pages && EV.pages[parts[0]]) {
+      navKey = (EV.pageNav && EV.pageNav[parts[0]]) || parts[0];
+      document.title = 'Elektroverkstedet';
+      EV.pages[parts[0]](main, parts);
+      const h = main.querySelector('h1');
+      if (h) document.title = h.textContent + ' · Elektroverkstedet';
     } else {
       document.title = 'Elektroverkstedet';
       home(main);

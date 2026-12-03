@@ -358,3 +358,86 @@ input.ok { border-color: var(--good); box-shadow: 0 0 0 2px color-mix(in oklab, 
 .nameplate { max-width: 360px; margin: 8px auto 14px; padding: 14px 16px; border-radius: 10px; background: linear-gradient(135deg, #c9ccd1, #9ea3ab); color: #15171a; border: 2px solid #6c7078; font: 600 .95rem ui-monospace, Consolas, monospace; box-shadow: inset 0 0 0 4px rgba(255,255,255,.25); }
 .nameplate .np-title { font-weight: 800; letter-spacing: .08em; border-bottom: 1px solid #6c7078; padding-bottom: 6px; margin-bottom: 8px; }
 .nameplate .np-grid { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 14px; }
+
+/* ---------- Øvingsmodusene ---------- */
+.page-body { display: flex; flex-direction: column; gap: 14px; }
+.page-body > h2 { margin-top: 18px; }
+.practice-cards .card { min-height: 0; }
+.wide-stats { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.quiz-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.task-view + .task-view { margin-top: 4px; }
+.small-btn { padding: 4px 10px; font-size: .82rem; }
+
+.progress-list { display: grid; gap: 6px; }
+.progress-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 2fr) 7em; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 10px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+.progress-row:hover { border-color: var(--accent); }
+.pr-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-bar { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.pr-bar > span { display: block; height: 100%; background: var(--good); border-radius: 5px; }
+.pr-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: .9rem; }
+.code-box { width: 100%; font: .85rem var(--mono); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); resize: vertical; }
+
+.chk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
+.chk { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); cursor: pointer; font-size: .93rem; }
+.chk input { accent-color: var(--accent); width: 17px; height: 17px; }
+.share-box { padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); }
+.share-url { display: block; word-break: break-all; font: .88rem var(--mono); margin: 6px 0; }
+.prove-bar { position: sticky; top: 58px; z-index: 5; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.prove-time { font: 700 1.1rem var(--mono); margin-left: auto; }
+.prove-time.urgent { color: var(--bad); }
+.prove-result { padding: 18px; border-radius: var(--radius); background: var(--accent-soft); }
+.prove-result .big { font: 700 clamp(1.4rem, 3vw, 2rem) var(--font-display); }
+
+.search-input { width: 100%; max-width: 40rem; font: 1.05rem var(--font); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.search-results { display: grid; gap: 10px; }
+.search-hit { display: block; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: var(--ink); }
+.search-hit:hover { border-color: var(--accent); }
+.search-hit p { margin: .3em 0 0; color: var(--ink-2); font-size: .92rem; }
+mark { background: #ffe680; color: #15171a; border-radius: 3px; padding: 0 2px; }
+.nav-search { display: inline-flex; align-items: center; }
+.formel-block { padding: 14px 0 4px; border-top: 1px solid var(--line); break-inside: avoid-page; }
+.formel-block h2 { font-size: 1.15rem; }
+
+/* Koblingsoppgaver */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: 600 .9rem var(--font); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.25); }
+.swatch.gg { background: repeating-linear-gradient(45deg, #3fa34d 0 4px, #f2d43d 4px 8px) !important; }
+.kobling-board { width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); touch-action: manipulation; user-select: none; }
+.klemme { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; cursor: pointer; }
+.klemme:hover { fill: var(--accent-soft); }
+.klemme.sel { fill: var(--accent); stroke: var(--accent); }
+.kobling-board .clickable { cursor: pointer; }
+.kobling-board .clickable:hover rect { stroke: var(--accent); }
+.wire-g:hover path:first-child { stroke-opacity: .6; }
+.checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.checklist li { padding: 8px 12px 8px 36px; border-radius: 10px; position: relative; }
+.checklist li::before { position: absolute; left: 12px; font-weight: 800; }
+.checklist li.ok { background: var(--good-soft); }
+.checklist li.ok::before { content: '✓'; color: var(--good); }
+.checklist li.bad { background: var(--bad-soft); }
+.checklist li.bad::before { content: '✗'; color: var(--bad); }
+.checklist li.note { background: var(--surface-2); }
+.checklist li.note::before { content: 'i'; color: var(--accent); }
+
+@media (max-width: 700px) {
+  .topbar { flex-wrap: wrap; padding: 8px 12px; }
+  .topnav { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
+  .topnav a { white-space: nowrap; padding: 6px 10px; }
+  .progress-row { grid-template-columns: 1fr 5.5em; }
+  .pr-bar { grid-column: 1 / -1; grid-row: 2; }
+  .prove-bar { top: 96px; }
+}
+
+/* Utskrift (formelark) */
+@media print {
+  .topbar, .no-print, .hero-actions { display: none !important; }
+  body { background: #fff; color: #000; }
+  main { max-width: none; padding: 0; }
+  .page-head { padding: 0 0 8px; }
+  .formel-block { border-top: 1px solid #999; }
+  table { font-size: 10pt; }
+  th, td { padding: 3px 6px; }
+  a { color: inherit; text-decoration: none; }
+}

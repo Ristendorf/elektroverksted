@@ -539,6 +539,7 @@
   }
 
   EV.registerChapter('kap3', {
+    generators: GEN,
     lead: 'Ekte spenningskilder har indre resistans, og mange kretser har flere kilder. Her lærer du verktøyene som gjør slike kretser enkle: superposisjon, Thevenin og Norton.',
     question: 'Hvorfor synker spenningen på bilbatteriet når du starter motoren, og hvordan kan en hel krets byttes ut med bare én kilde og én motstand?',
     render

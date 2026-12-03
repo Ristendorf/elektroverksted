@@ -519,6 +519,7 @@
   }
 
   EV.registerChapter('kap7', {
+    generators: GEN,
     lead: 'Fra roterende spole til stikkontakt: sinus, effektivverdi, oscilloskop, fase og hvordan spoler og kondensatorer oppfører seg når strømmen skifter retning 50 ganger i sekundet.',
     question: 'Hvorfor er det 325 V i stikkontakten når voltmeteret viser 230 V?',
     render

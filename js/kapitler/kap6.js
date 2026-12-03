@@ -328,6 +328,7 @@
   }
 
   EV.registerChapter('kap6', {
+    generators: GEN,
     lead: 'Ladninger, elektriske felt og kondensatoren: komponenten som lagrer energi i et felt og bestemmer tiden i timere, filtre og frekvensomformere.',
     question: 'Hvorfor kan en frekvensomformer gi deg støt lenge etter at du har slått den av?',
     render

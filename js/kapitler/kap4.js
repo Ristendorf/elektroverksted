@@ -593,6 +593,7 @@
   }
 
   EV.registerChapter('kap4', {
+    generators: GEN,
     lead: 'Hvor mye energi bruker et apparat, og hvor blir det av? Her regner du effekt, strømregning, tap i kabler, virkningsgrad og varme, og finner lasten som får mest effekt.',
     question: 'Hvorfor går kraftlinjer på hundretusenvis av volt, og hvorfor er ikke maks effekt det samme som best utnyttelse?',
     render

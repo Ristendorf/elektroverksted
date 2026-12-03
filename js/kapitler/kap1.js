@@ -582,12 +582,13 @@
           ['Lederresistans', 'R = ρ·l / A', 'Ω'],
           ['Resistans ved ny temperatur', 'R<sub>v</sub> = R<sub>k</sub>·[1 + α·(t<sub>v</sub> − t<sub>k</sub>)]', 'Ω'],
           ['Resistansøkning', 'ΔR = R<sub>k</sub>·α·(t<sub>v</sub> − t<sub>k</sub>)', 'Ω']
-        ]), el('p', { class: 'small', html: `Hele formelsamlingen med rettelser finner du i <a href="${EV.LINKS.formelsamling}" target="_blank" rel="noopener">Formelsamlingen ↗</a>. Kalkulatorene ligger i <a href="${EV.LINKS.ovingsapp}#oppslag" target="_blank" rel="noopener">Øvingsappen ↗</a>.` }));
+        ]), el('p', { class: 'small', html: `Alle formlene fra kapitlene står samlet under <a href="#/formler">Formler</a>, og de kan skrives ut som formelark.` }));
       } }
     ]);
   }
 
   EV.registerChapter('kap1', {
+    generators: GEN,
     lead: 'Strøm, spenning og resistans er de tre størrelsene alt annet i faget bygger på. Her ser du hva de egentlig er, hvordan de henger sammen, og hvordan du måler dem riktig.',
     question: 'Hvorfor må et amperemeter kobles i serie, mens et voltmeter kobles parallelt?',
     render

@@ -29,6 +29,9 @@ Ingen pakker må installeres.
 | Kapittel 10 Trefase | ferdig |
 | Kapittel 11 Energiforsyningssystemer | ferdig |
 | Kapittel 12 Måling på trefasesystemer | ferdig |
+| Øving: prøvemodus, klasseprøve via lenke, repetisjon av feil, ukas utfordring | ferdig |
+| Feilsøkingsoppdrag og koblingsoppgaver | ferdig |
+| Formelark (utskrift), søk og fremgangsside med eksport/import | ferdig |
 | Generator, elmotorer (3D), PLS | kommer |
 
 ## Oppbygging
@@ -43,9 +46,21 @@ js/widgets.js         skyveknapper, bokser, oppgavemotor, kapitteloppsett
 js/app.js             navigasjon, forside og pensumliste
 js/presets.js         eksempelkretser og byggehjelp for kretser
 js/kapitler/kapN.js   ett kapittel per fil
+js/practice.js        øvingsmodusene: prøve, klasseprøve, repetisjon, fremgang, formelark, søk
+js/utfordring.js      ukas utfordring (større oppgaver på tvers av kapitlene)
+js/feilsok.js         feilsøkingsoppdrag (skjult feil i en kurs, mål deg fram)
+js/kobling.js         koblingsoppgaver (lysbrytere, stikkontakter, motor i stjerne og trekant)
 tests/solver.test.js  tester for kretsløseren: node tests/solver.test.js
-tests/oppgaver.test.js  kjører alle regneoppgavene og sjekker at fasiten stemmer med løsningen: node tests/oppgaver.test.js
+tests/oppgaver.test.js  kjører alle regneoppgavene og utfordringene og sjekker at fasiten stemmer med løsningen: node tests/oppgaver.test.js
+tests/kobling.test.js   sjekker at koblingsoppgavene godkjenner løsningen og fanger typiske feil: node tests/kobling.test.js
 ```
 
 Et nytt kapittel lages som en ny fil i `js/kapitler/` som kaller
-`EV.registerChapter('kapN', { lead, question, render })`, og legges til i `index.html`.
+`EV.registerChapter('kapN', { generators, lead, question, render })`, og legges til i `index.html`.
+
+## Klasseprøve
+
+Under **Øving → Prøvemodus** velger du kapitler, antall oppgaver og tid, og trykker
+**Lag lenke til klassen**. Lenken inneholder et frø for tilfeldige tall, så alle som åpner
+den får nøyaktig de samme oppgavene og tallene. Resultatene lagres bare i nettleseren til
+hver enkelt.

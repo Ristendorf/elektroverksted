@@ -610,6 +610,7 @@
   }
 
   EV.registerChapter('kap5', {
+    generators: GEN,
     lead: 'Strøm lager magnetfelt, og magnetfelt kan lage strøm. Her ser du hvordan elmotorer, generatorer, transformatorer og spoler virker, helt fra feltlinjene og opp.',
     question: 'Hvorfor gnister det når du bryter strømmen til en spole, og hvorfor går en motor rundt?',
     render

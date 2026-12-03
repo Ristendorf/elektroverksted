@@ -381,6 +381,7 @@
   }
 
   EV.registerChapter('kap9', {
+    generators: GEN,
     lead: 'Når R, L og C kombineres i serie og parallell, får vi filtre, resonans og fasekompensering. Her regner du greinstrømmer, kompenserer en motor og finner resonansfrekvensen.',
     question: 'Hvordan kan en kondensator gjøre strømmen til en motor mindre?',
     render

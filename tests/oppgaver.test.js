@@ -1,4 +1,4 @@
-// Kjører alle oppgavegeneratorer i kapittel 1–12 og sjekker at fasiten stemmer med løsningsteksten. Bruk: node tests/oppgaver.test.js
+// Kjører alle oppgavegeneratorer i kapittel 1–12 og ukas utfordringer, og sjekker at fasiten stemmer med løsningsteksten. Bruk: node tests/oppgaver.test.js
 const path = require('path');
 const root = process.argv[2] || path.join(__dirname, '..');
 function fake() {
@@ -20,6 +20,7 @@ EV.Quiz = function (q, o) { current.gens = o.generators; };
 EV.chapterPage = (main, ch, sections) => { sections.filter(s => s.id === 'oppgaver').forEach(s => s.render(fake())); };
 EV.Bench = function () { return fake(); };
 for (let i = 1; i <= 12; i++) require(path.join(root, 'js/kapitler/kap' + i + '.js'));
+require(path.join(root, 'js/utfordring.js'));
 
 // Tall i løsningsteksten (med SI-prefiks) -> verdier
 const PRE = { p: 1e-12, n: 1e-9, 'µ': 1e-6, m: 1e-3, k: 1e3, M: 1e6, G: 1e9 };
@@ -38,10 +39,7 @@ function numbersIn(html) {
 }
 let problems = 0, total = 0;
 const report = [];
-for (let i = 1; i <= 12; i++) {
-  const id = 'kap' + i; current = {};
-  try { caught[id].render(fake(), { id }); } catch (e) { report.push(`${id}: render feilet: ${e.message}`); problems++; continue; }
-  const gens = current.gens || [];
+function checkGens(id, gens) {
   for (const g of gens) {
     const issues = new Set();
     for (let k = 0; k < 300; k++) {
@@ -60,7 +58,16 @@ for (let i = 1; i <= 12; i++) {
     }
     if (issues.size) { problems++; report.push(`${id}/${g.id}: ` + [...issues].join('; ')); }
   }
+}
+for (let i = 1; i <= 12; i++) {
+  const id = 'kap' + i; current = {};
+  try { caught[id].render(fake(), { id }); } catch (e) { report.push(`${id}: render feilet: ${e.message}`); problems++; continue; }
+  const gens = current.gens || [];
+  checkGens(id, gens);
   report.push(`${id}: ${gens.length} oppgavetyper sjekket`);
 }
+checkGens('utfordring', EV.challenges);
+report.push(`utfordring: ${EV.challenges.length} utfordringer sjekket`);
 console.log(report.join('\n'));
 console.log(`\n${total} oppgaver generert, ${problems} oppgavetyper med avvik`);
+process.exit(problems ? 1 : 0);

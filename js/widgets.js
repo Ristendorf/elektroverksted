@@ -152,6 +152,7 @@
         bt.tried++; if (allRight) bt.right++;
         score.byType[current.gid] = bt;
         EV.store.set(key, score);
+        if (EV.progress) EV.progress.review(opts.key, current.gid, allRight);
       }
       showScore();
       if (allRight) showSolution(true);
@@ -161,7 +162,7 @@
       const s = card.querySelector('.quiz-solution');
       s.hidden = false;
       s.innerHTML = (ok ? '<p class="success">Riktig! Slik regner du det:</p>' : '<h5>Løsningsforslag</h5>') + current.solution;
-      if (!ok && !checked) { checked = true; score.tried++; EV.store.set(key, score); showScore(); }
+      if (!ok && !checked) { checked = true; score.tried++; EV.store.set(key, score); showScore(); if (EV.progress) EV.progress.review(opts.key, current.gid, false); }
     }
 
     next();

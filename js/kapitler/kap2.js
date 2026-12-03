@@ -557,6 +557,7 @@
   }
 
   EV.registerChapter('kap2', {
+    generators: GEN,
     lead: 'Nesten alle kretser er bygd av serie- og parallellkoblinger. Når du forstår hvordan strømmen og spenningen fordeler seg, kan du regne ut og feilsøke det meste.',
     question: 'Hvorfor er lysene i et hus koblet i parallell og ikke i serie, og hva skjer med strømmen i tilførselen når du slår på flere lys?',
     render

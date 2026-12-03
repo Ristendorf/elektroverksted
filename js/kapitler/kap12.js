@@ -343,6 +343,7 @@
   }
 
   EV.registerChapter('kap12', {
+    generators: GEN,
     lead: 'Et anlegg skal måles før det tas i bruk. Her isolasjonsmåler du en tavle, finner kortslutningsstrømmen, måler effekt med to wattmetre og ser hvorfor overharmoniske kan overbelaste N.',
     question: 'Hvordan kan N få mer strøm enn fasene når lasten er helt jevnt fordelt?',
     render
