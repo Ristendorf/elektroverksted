@@ -4,6 +4,10 @@ Interaktive forklaringer, labbenk og oppgaver i elektroteknikk for teknisk fagsk
 Kapitlene følger læreboka i elektroteknikk (kapittel 1–12), med egne moduler for
 generator, elmotorer og PLS senere.
 
+## På nett
+
+https://ristendorf.github.io/elektroverksted/ (GitHub Pages fra main-grenen; en push oppdaterer siden etter et par minutter).
+
 ## Starte
 
 - Dobbeltklikk **Start Elektroverkstedet.cmd**, eller
