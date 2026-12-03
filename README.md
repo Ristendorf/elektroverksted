@@ -27,7 +27,8 @@ Ingen pakker må installeres.
 | Kapittel 8 Effekt og effektfaktor | ferdig |
 | Kapittel 9 Sammensatte kretser | ferdig |
 | Kapittel 10 Trefase | ferdig |
-| Kapittel 11–12, generator, elmotorer, PLS | kommer |
+| Kapittel 11 Energiforsyningssystemer | ferdig |
+| Kapittel 12, generator, elmotorer, PLS | kommer |
 
 ## Oppbygging
 
