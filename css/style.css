@@ -352,3 +352,4 @@ tr.hl td { background: var(--accent-soft); }
 .sim-tasks h4 { margin: 0 0 10px; }
 .figure + .sim-tasks { margin-top: -4px; }
 .lcd { font: 700 1.25rem ui-monospace, Consolas, monospace; background: #0d1a12; color: #7dfca0; padding: 6px 10px; border-radius: 8px; display: inline-block; min-width: 7em; text-align: right; }
+input.ok { border-color: var(--good); box-shadow: 0 0 0 2px color-mix(in oklab, var(--good) 30%, transparent); }
