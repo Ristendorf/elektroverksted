@@ -123,10 +123,18 @@
       showScore();
     }
 
+    // Fjern enheten hvis eleven har skrevet den ("45 m", "17 MΩ", "25 %")
+    function val(x) {
+      let s = String(x.inp.value).trim();
+      const u = String(x.a.unit || '').replace(/<[^>]+>/g, '');
+      if (u && s.endsWith(u)) s = s.slice(0, -u.length);
+      return EV.parseNum(s);
+    }
+
     function check() {
       let allRight = true, anyEmpty = false;
       for (const x of current.inputs) {
-        const v = EV.parseNum(x.inp.value);
+        const v = val(x);
         if (!isFinite(v)) { anyEmpty = true; x.fb.textContent = ''; x.inp.classList.remove('right', 'wrong'); allRight = false; continue; }
         const tol = x.a.tol != null ? x.a.tol : 0.02;
         const ok = Math.abs(v - x.a.value) <= tol * Math.max(Math.abs(x.a.value), 1e-12);
@@ -135,7 +143,7 @@
         x.fb.textContent = ok ? '✓ Riktig' : (Math.abs(v / x.a.value - 1000) < 30 || Math.abs(v / x.a.value - 0.001) < 0.00003 ? '✗ Sjekk prefikset (faktor 1000)' : '✗ Ikke helt');
         if (!ok) allRight = false;
       }
-      if (anyEmpty && current.inputs.every(x => !isFinite(EV.parseNum(x.inp.value)))) return;
+      if (anyEmpty && current.inputs.every(x => !isFinite(val(x)))) return;
       if (!checked) {
         checked = true;
         score.tried++;
