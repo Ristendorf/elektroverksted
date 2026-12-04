@@ -104,6 +104,9 @@
     const hist = [];
     let errors = [], loadedOk = false, tool = 'sel', tempo = 1, simT = 0, lastSample = -1;
     const plc = new P.PLC(P.emptyProgram(), sc.io);
+    const gplc = new P.GPLC({ steps: [], trans: [] }, sc.io, []);
+    let cpuMode = 'lad', gView = null;
+    const cpuNow = () => (cpuMode === 'graf' ? gplc : plc);
     let plant, base, updPlant = () => {}, wiredMode = false, skapView = null;
 
     const root = el('div', { class: 'pls-page' });
@@ -133,9 +136,10 @@
       el('div', { class: 'pls-io-grid' }, [ledList('I', 'Innganger'), ledList('Q', 'Utganger')])]);
     const loadMsg = el('div', { class: 'pls-load small' }), wiredMsg = el('div', { class: 'pls-load small' });
     const ctrl = el('div', { class: 'pls-ctrl' }, [
-      el('div', { class: 'row' }, [EV.segmented([{ value: 'run', label: 'RUN' }, { value: 'stop', label: 'STOP' }], 'run', v => { plc.running = v === 'run'; }),
+      el('div', { class: 'row' }, [EV.segmented([{ value: 'run', label: 'RUN' }, { value: 'stop', label: 'STOP' }], 'run', v => { plc.running = gplc.running = v === 'run'; }),
         EV.segmented([{ value: 1, label: '1×' }, { value: 2, label: '2×' }, { value: 5, label: '5×' }], 1, v => { tempo = +v; })]),
       el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn ghost', onclick: () => resetPlant() }, 'Nullstill anlegg'), clock]),
+      sc.grafcet ? el('div', { class: 'row' }, [el('span', { class: 'small muted', text: 'PLS-en kjører:' }), EV.segmented([{ value: 'lad', label: 'Stigediagram' }, { value: 'graf', label: 'GRAFCET' }], 'lad', v => { cpuMode = v; resetPlant(); renderProgram(); })]) : null,
       sc.skap ? el('div', { class: 'row' }, [EV.segmented([{ value: 'ferdig', label: 'Ferdig koblet' }, { value: 'min', label: 'Min kobling' }], 'ferdig', v => { wiredMode = v === 'min'; resetPlant(); })]) : null,
       loadMsg, wiredMsg]);
     root.append(el('div', { class: 'pls-rig' }, [plantFig, el('div', { class: 'figure pls-cpu-fig' }, [cpu, ctrl])]));
@@ -155,17 +159,26 @@
         };
         extrasRow.append(b);
       });
-      plc.reset(); simT = 0; lastSample = -1; resetTrace();
+      plc.reset(); gplc.reset(); simT = 0; lastSample = -1; resetTrace();
     }
 
     /* ---------- Faner ---------- */
     const panes = {};
-    const tabs = [['prog', 'Program'], ['sym', 'Symboler'], ['diag', 'Tidsdiagram']].concat(sc.skap ? [['skap', 'Oppkobling']] : [], [['test', 'Krav og test']]);
+    const tabs = [['prog', 'Program']].concat(sc.grafcet ? [['graf', 'GRAFCET']] : [], [['sym', 'Symboler'], ['diag', 'Tidsdiagram']]).concat(sc.skap ? [['skap', 'Oppkobling']] : [], [['test', 'Krav og test']]);
     let tab = 'prog';
     const tabBar = EV.segmented(tabs.map(([value, label]) => ({ value, label })), 'prog', v => { tab = v; Object.keys(panes).forEach(k => { panes[k].hidden = k !== v; }); if (v === 'sym') renderSymbols(); if (v === 'test') renderTests(null); });
     tabBar.classList.add('pls-tabs');
     root.append(tabBar);
     tabs.forEach(([k]) => { panes[k] = el('div', { class: 'pls-pane', hidden: k !== 'prog' }); root.append(panes[k]); });
+    if (sc.grafcet) {
+      gView = P.grafcetView(sc, {
+        symbols: () => prog.symbols,
+        onChange: g => { gplc.load(g, prog.symbols); resetTrace(); },
+        toLadder: r => { if (JSON.stringify(gView.get()) === JSON.stringify(sc.grafcet())) shownSolution = true; EV.store.set(key + ':backup', clone(prog)); commit(() => { prog = { networks: r.networks, symbols: r.symbols }; }); flash('GRAFCET-en er oversatt. Ditt forrige program kan hentes tilbake.'); }
+      });
+      panes.graf.append(gView.el);
+      gplc.load(gView.get(), prog.symbols);
+    }
     if (sc.skap) {
       skapView = P.skapView(sc, { press: (k, v) => base.set(k, v), onChange: () => { if (wiredMode) plant = P.wire(sc, skapView.wires(), base); } });
       panes.skap.append(skapView.el);
@@ -217,6 +230,7 @@
       undoBtn.disabled = !hist.length;
       restoreBtn.hidden = !validProg(EV.store.get(key + ':backup', null));
       buildDatalist(); updNames(); renderProgram(); resetTrace();
+      if (gView) { gplc.load(gView.get(), prog.symbols); gView.redraw(); }
     }
     function syms() { return P.symbolMap(sc.io, prog.symbols); }
     function buildDatalist() {
@@ -426,13 +440,13 @@
     const SPAN = 30, DT = 0.05;
     let sigs = [], trace = { t: [], v: {} };
     function resetTrace() {
-      const list = sc.io.map(s => s.addr).concat(prog.symbols.map(s => P.parseAddr(s.addr)).filter(a => a && /^[MTC]/.test(a)));
+      const list = sc.io.map(s => s.addr).concat(cpuMode === 'graf' && gView ? gView.get().steps.map(s => 'X' + s.n) : prog.symbols.map(s => P.parseAddr(s.addr)).filter(a => a && /^[MTC]/.test(a)));
       sigs = [...new Set(list)];
       trace = { t: [], v: {} }; sigs.forEach(a => { trace.v[a] = []; });
       lastSample = -1;
     }
     function sample() {
-      trace.t.push(simT); sigs.forEach(a => trace.v[a].push(plc.get(a) ? 1 : 0));
+      trace.t.push(simT); sigs.forEach(a => trace.v[a].push(cpuNow().get(a) ? 1 : 0));
       if (trace.t.length > SPAN / DT + 60) { trace.t.splice(0, 60); sigs.forEach(a => trace.v[a].splice(0, 60)); }
       lastSample = simT;
     }
@@ -474,20 +488,22 @@
     function renderTests(results) {
       const p = panes.test; EV.clear(p);
       const done = EV.store.get('plsDone', {});
-      p.append(el('p', { html: 'Testene kjører programmet ditt mot et eget, usynlig anlegg og prøver hvert krav, også det som kan gå galt. Anlegget du ser over påvirkes ikke.' + (wiredMode ? ' <b>Min kobling er valgt</b>, så testene går også gjennom ledningene dine i skapet.' : '') }));
+      p.append(el('p', { html: 'Testene kjører programmet ditt mot et eget, usynlig anlegg og prøver hvert krav, også det som kan gå galt. Anlegget du ser over påvirkes ikke. Det som testes, er ' + (cpuMode === 'graf' ? '<b>GRAFCET-en</b>' : '<b>stigediagrammet</b>') + ' (velg ved PLS-en).' + (wiredMode ? ' <b>Min kobling er valgt</b>, så testene går også gjennom ledningene dine i skapet.' : '') }));
       const list = el('ol', { class: 'pls-tests' });
       sc.tests.forEach((t, i) => {
         const r = results && results[i];
         list.append(el('li', { class: r ? (r.ok ? 'ok' : 'bad') : '' }, [el('span', { class: 'mark', 'aria-hidden': 'true', text: r ? (r.ok ? '✓' : '✗') : '•' }), el('div', {}, [el('span', { text: t.title }), r && !r.ok ? el('div', { class: 'small detail', text: r.detail }) : null])]));
       });
       const run = () => {
-        if (errors.length) { renderTests(null); p.prepend(EV.callout('trap', 'Programmet har feil', 'Rett feilene under programmet først.')); return; }
-        const res = P.runTests(sc, clone(prog), wiredMode ? { wires: skapView.wires() } : undefined);
+        if (cpuMode === 'lad' && errors.length) { renderTests(null); p.prepend(EV.callout('trap', 'Programmet har feil', 'Rett feilene under programmet først.')); return; }
+        if (cpuMode === 'graf' && gplc.errors.length) { renderTests(null); p.prepend(EV.callout('trap', 'GRAFCET-en har feil', 'Rett feilene under GRAFCET-diagrammet først.')); return; }
+        const res = P.runTests(sc, cpuMode === 'graf' ? Object.assign({ kind: 'grafcet', symbols: prog.symbols }, gView.get()) : clone(prog), wiredMode ? { wires: skapView.wires() } : undefined);
         renderTests(res);
         const all = res.every(x => x.ok), n = res.filter(x => x.ok).length;
-        if (JSON.stringify(prog.networks) === JSON.stringify(sc.solution().networks)) shownSolution = true;
-        if (all && !shownSolution) { const d = EV.store.get('plsDone', {}); d[sc.id] = true; EV.store.set('plsDone', d); }
-        p.prepend(all ? EV.callout('aha', shownSolution ? 'Løsningsforslaget består alle kravene' : 'Alle kravene er oppfylt!', shownSolution ? 'Prøv nå å lage ditt eget program. Trykk «Tøm program», eller endre forslaget og se hvilke krav som faller.' : 'Programmet ditt gjør det oppgaven ber om. Lagret som løst.') : EV.callout('note', n + ' av ' + res.length + ' krav er oppfylt', 'Les feilmeldingen under hvert krav som ikke er oppfylt, og prøv anlegget selv for å se hva som skjer.'));
+        const sameSol = cpuMode === 'graf' ? JSON.stringify(gView.get()) === JSON.stringify(sc.grafcet()) : JSON.stringify(prog.networks) === JSON.stringify(sc.solution().networks);
+        const solShown = shownSolution && cpuMode === 'lad' || sameSol;
+        if (all && !solShown) { const d = EV.store.get('plsDone', {}); d[sc.id] = true; EV.store.set('plsDone', d); }
+        p.prepend(all ? EV.callout('aha', solShown ? 'Løsningsforslaget består alle kravene' : 'Alle kravene er oppfylt!', solShown ? 'Prøv nå å lage ditt eget program. Trykk «Tøm program», eller endre forslaget og se hvilke krav som faller.' : 'Programmet ditt gjør det oppgaven ber om. Lagret som løst.') : EV.callout('note', n + ' av ' + res.length + ' krav er oppfylt', 'Les feilmeldingen under hvert krav som ikke er oppfylt, og prøv anlegget selv for å se hva som skjer.'));
       };
       p.append(list, el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn', onclick: run }, 'Kjør kravtestene'),
         done[sc.id] ? el('span', { class: 'success', text: '✓ Du har løst denne før' }) : null]));
@@ -500,14 +516,14 @@
       acc += Math.min(0.25, (now - last) / 1000) * tempo; last = now;
       let k = 0;
       while (acc >= P.SCAN && k < 150) {
-        plc.scan(P.SCAN, plant.inputs());
-        const out = {}; for (let b = 0; b < 8; b++) { out['Q0.' + b] = plc.get('Q0.' + b); out['Q1.' + b] = plc.get('Q1.' + b); }
+        const C = cpuNow(); C.scan(P.SCAN, plant.inputs());
+        const out = {}; for (let b = 0; b < 8; b++) { out['Q0.' + b] = C.get('Q0.' + b); out['Q1.' + b] = C.get('Q1.' + b); }
         plant.step(P.SCAN, out); simT += P.SCAN; acc -= P.SCAN; k++;
         if (simT - lastSample >= DT - 1e-9) sample();
       }
       if (k >= 150) acc = 0;
       updPlant();
-      Object.keys(leds).forEach(a => leds[a].led.classList.toggle('on', plc.get(a)));
+      Object.keys(leds).forEach(a => leds[a].led.classList.toggle('on', cpuNow().get(a)));
       runLed.classList.toggle('on', plc.running); runLed.classList.toggle('stop', !plc.running);
       clock.textContent = 'Tid ' + EV.num(simT, 3) + ' s';
       faultMsg.classList.toggle('show', !!plant.fault || faultMsg.classList.contains('note'));
@@ -518,11 +534,12 @@
       const ev = wiredMode && plant.skapEv ? plant.skapEv() : null;
       const wm = wiredMode && ev && !ev.plcOn && !plant.fault ? '⚠ PLS-en får ikke spenning i koblingen din (L+ og M).' : '';
       if (wiredMsg.textContent !== wm) wiredMsg.textContent = wm;
+      if (tab === 'graf' && gView) gView.update(cpuMode === 'graf' ? gplc : null);
       if (tab === 'skap' && skapView) skapView.update({ ev, phys: P.skap.physOf(sc.skap, base), q: wiredMode && plant.skapQ ? plant.skapQ() : {} });
       requestAnimationFrame(frame);
     }
     function updLadder() {
-      const on = loadedOk && plc.running;
+      const on = loadedOk && plc.running && cpuMode === 'lad';
       refs.forEach(ref => {
         const V = plc.view[ref.n];
         ref.cells.forEach(cr => {

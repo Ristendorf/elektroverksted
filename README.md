@@ -39,7 +39,8 @@ Ingen pakker må installeres.
 | Slik virker det: 3D-modeller av asynkronmotor, spole, kontaktor, automatsikring, transformator og jordfeilbryter | ferdig |
 | PLS trinn 1: ladder-editor (Siemens-stil), simulator, garasjeport og lampe med automatiske kravtester og tidsdiagram | ferdig |
 | PLS trinn 2: oppkobling i koblingsskap (24 V styrestrøm og 400 V hovedstrøm med forrigling og motorvern); anlegget kan kjøres gjennom egen kobling | ferdig |
-| PLS: GRAFCET, PLS-feilsøking, fritegning og lærermodus, flere anlegg | kommer |
+| PLS trinn 3: GRAFCET-editor (IEC 60848) som kan kjøre anlegget direkte og oversettes til stigediagram med Sett/Tilbakestill-metoden | ferdig |
+| PLS: PLS-feilsøking, fritegning og lærermodus, flere anlegg | kommer |
 | Generator | kommer |
 
 ## Oppbygging
@@ -64,6 +65,7 @@ js/modeller2.js       3D-modellene kontaktor, automatsikring, transformator og j
 js/virker.js          sidene «Slik virker det»
 js/pls-kjerne.js      PLS-kjernen: ladder-kompilator, scan-syklus, timere, tellere og testrigg (ingen DOM)
 js/pls-skap.js        PLS-oppkobling: skapmotor (nett, kontaktorer, faser), sjekk av koblingen og koblingsbrettet
+js/pls-grafcet.js     GRAFCET: betingelsesparser, kjøring, oversetting til stigediagram og editoren
 js/pls-anlegg.js      PLS-anleggene med tegning, krav (automatiske tester) og løsningsforslag
 js/pls.js             PLS-sidene: oversikt, ladder-editor, symboler, tidsdiagram og kravtest
 tests/solver.test.js  tester for kretsløseren: node tests/solver.test.js
@@ -71,6 +73,7 @@ tests/oppgaver.test.js  kjører alle regneoppgavene og utfordringene og sjekker 
 tests/m3d.test.js       sjekker at 3D-formene er lukkede og har normalene ut: node tests/m3d.test.js
 tests/kobling.test.js   sjekker at koblingsoppgavene godkjenner løsningen og fanger typiske feil: node tests/kobling.test.js
 tests/skap.test.js      sjekker at skapkoblingen godkjenner løsningen, kjører anlegget og fanger koblingsfeil: node tests/skap.test.js
+tests/grafcet.test.js   sjekker GRAFCET-parseren, at løsningene består kravene, og at oversettingen til stigediagram gjør det samme: node tests/grafcet.test.js
 tests/pls.test.js       sjekker PLS-kjernen, at løsningsforslagene består kravene og at feilprogram stryker: node tests/pls.test.js
 ```
 

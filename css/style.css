@@ -570,3 +570,31 @@ details.think p { margin: .6em 0 0; color: var(--ink-2); }
 .skap-board .klemme.p24 { fill: #e0533d; }
 .skap-board .klemme.p0 { fill: #2f6fdb; }
 .skap-board .wire-g.locked { opacity: .35; }
+/* GRAFCET */
+.graf-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: .6em 0; max-height: 75vh; }
+.graf-svg { display: block; }
+.graf-svg text { fill: var(--ink); }
+.graf-svg .gl { stroke: var(--ink-2); stroke-width: 2; }
+.graf-svg .garrow { fill: var(--ink-2); }
+.graf-svg .gbox { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.graf-svg .gbox.inner { fill: none; }
+.graf-svg .gact { fill: var(--surface-2); stroke: var(--ink); stroke-width: 1.5; }
+.graf-svg .gtoken { fill: transparent; }
+.graf-svg .gstep, .graf-svg .gtrans { cursor: pointer; outline: none; }
+.graf-svg .gstep.active .gbox:not(.inner) { fill: var(--good-soft); stroke: var(--good); stroke-width: 3; }
+.graf-svg .gstep.active .gtoken { fill: var(--good); }
+.graf-svg .gstep.sel .gbox:not(.inner), .graf-svg .gstep:focus-visible .gbox:not(.inner) { stroke: var(--accent); stroke-width: 3; }
+.graf-svg .gbar { stroke: var(--ink); stroke-width: 4; }
+.graf-svg .ghit { fill: transparent; }
+.graf-svg .gtrans:hover .ghit, .graf-svg .gtrans.sel .ghit, .graf-svg .gtrans:focus-visible .ghit { fill: var(--accent); fill-opacity: .1; }
+.graf-svg .gtrans.ready .gbar { stroke: var(--accent); }
+.graf-svg .gtrans.ready.true .gbar { stroke: var(--good); stroke-width: 6; }
+.graf-svg .gtrans.bad text { fill: var(--bad); }
+.graf-panel { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); margin-bottom: 1em; }
+.graf-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 14px; margin: .5em 0; }
+.graf-field { display: flex; flex-direction: column; gap: 3px; font-size: .85rem; color: var(--ink-2); }
+.graf-field input[type=text], .graf-field input[type=number], .graf-field select { font: .92rem var(--font); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.graf-field input.mono { font-family: var(--mono); width: 100%; box-sizing: border-box; }
+.graf-field .chip { padding: 2px 9px; font: 600 .82rem var(--mono); }
+.graf-field .bad, .graf-panel .bad { color: var(--bad); }
+.graf-help summary { font-weight: 700; cursor: pointer; }

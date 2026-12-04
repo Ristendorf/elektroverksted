@@ -311,5 +311,27 @@
     }
   });
 
+  /* ---------- Løsningsforslag i GRAFCET ---------- */
+  const scn = id => P.scenarios.find(x => x.id === id);
+  scn('lampe').grafcet = () => ({
+    steps: [{ n: 0, init: true, act: [], c: 0, r: 0 }, { n: 1, act: ['H1_Lampe'], c: 0, r: 1 }],
+    trans: [{ id: 1, from: 0, to: 1, cond: 'S1_Paa · S2_Av' }, { id: 2, from: 1, to: 0, cond: '/S2_Av' }]
+  });
+  scn('garasje').grafcet = () => ({
+    steps: [
+      { n: 0, init: true, act: [], c: 0, r: 0 }, { n: 1, act: ['K1_Opp'], c: 0, r: 1 }, { n: 2, act: ['K2_Ned'], c: 1, r: 1 },
+      { n: 10, init: true, act: [], c: 3, r: 0 }, { n: 11, act: ['H1_Lys'], c: 3, r: 1 }, { n: 12, act: ['H1_Lys'], c: 3, r: 2 }],
+    trans: [
+      { id: 1, from: 0, to: 1, cond: 'S1_Opp · S0_Stopp · B1_Oppe' },
+      { id: 2, from: 0, to: 2, cond: 'S2_Ned · /S1_Opp · S0_Stopp · B2_Nede · B3_Fotocelle' },
+      { id: 3, from: 1, to: 0, cond: '/S0_Stopp + /B1_Oppe' },
+      { id: 4, from: 2, to: 0, cond: '/S0_Stopp + /B2_Nede' },
+      { id: 5, from: 2, to: 1, cond: '/B3_Fotocelle · S0_Stopp · B2_Nede' },
+      { id: 6, from: 10, to: 11, cond: 'X1 + X2' },
+      { id: 7, from: 11, to: 12, cond: '/X1 · /X2' },
+      { id: 8, from: 12, to: 11, cond: 'X1 + X2' },
+      { id: 9, from: 12, to: 10, cond: 't/X12/30s · /X1 · /X2' }]
+  });
+
   P.N = N;
 })(window.EV);

@@ -183,7 +183,7 @@
   const SCAN = 0.01;
   function Sim(scenario, prog, opts) {
     this.sc = scenario; this.plant = scenario.plant(opts);
-    if (opts && opts.wires && P.wire) this.plant = P.wire(scenario, opts.wires, this.plant); this.plc = new PLC(prog, scenario.io); this.t = 0;
+    if (opts && opts.wires && P.wire) this.plant = P.wire(scenario, opts.wires, this.plant); this.plc = prog && prog.kind === 'grafcet' ? new P.GPLC(prog, scenario.io, prog.symbols) : new PLC(prog, scenario.io); this.t = 0;
     this.log = [];
   }
   Sim.prototype.step = function () {
