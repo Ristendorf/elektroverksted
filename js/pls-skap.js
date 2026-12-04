@@ -58,10 +58,10 @@
       let ls = [];
       if (d.type === 'btn' || d.type === 'lim') ls = ty.links(!!phys[d.id]);
       else if (d.type === 'cont') ls = ty.links(!!dyn.cont[d.id]);
-      if (d.defect) ls = ls.filter(([a, b]) => !defectBlocks(d.defect, a, b));
       else if (d.type === 'mv') ls = ty.links(!!trip[d.id]);
       else if (d.type === 'photo' && dyn.photo[d.id]) ls = [['BK', 'BN']];
       else if (d.type === 'plc' && dyn.qen) ls = Q8.filter(a => q[a]).map(a => [a, '3L+']);
+      if (d.defect) ls = ls.filter(([a, b]) => !defectBlocks(d.defect, a, b));
       ls.forEach(([a, b]) => union(d.id + '.' + a, d.id + '.' + b));
     });
     return find;
@@ -212,7 +212,7 @@
     if (dcW.some(w => w[2] !== 'mbla')) tip('Tips: styrestrøm på 24 V DC trekkes vanligvis med mørkeblå leder.');
     if (acW.some(w => !['brun', 'svart', 'gra'].includes(w[2]))) tip('Tips: fasene i hovedstrømmen er brun, svart og grå (L1, L2, L3).');
     // Hele anlegget med løsningsprogrammet
-    if (items.every(i => i.ok)) {
+    if (items.every(i => i.ok) && sc.solution && sc.tests && sc.tests.length) {
       const res = P.runTests(sc, sc.solution(), { wires });
       const n = res.filter(x => x.ok).length;
       if (n === res.length) ok('Med løsningsprogrammet i PLS-en oppfyller anlegget alle ' + res.length + ' kravene.');
@@ -308,14 +308,14 @@
     const g = S('g'); svg.append(g);
     const status = EV.el('p', { class: 'small muted', role: 'status' });
     const result = EV.el('div');
-    if (M) root.append(EV.el('div', { class: 'skap-scroll' }, svg), status); else root.append(intro, partSeg ? EV.el('div', { class: 'row' }, [EV.el('b', { text: 'Del:' }), partSeg]) : null,
+    if (M) root.append(EV.el('div', { class: 'skap-scroll' }, svg), status); else EV.append(root, [intro, partSeg ? EV.el('div', { class: 'row' }, [EV.el('b', { text: 'Del:' }), partSeg]) : null,
       EV.el('div', { class: 'row' }, [EV.el('b', { text: 'Ledningsfarge:' }), colorSeg]),
       EV.el('div', { class: 'skap-scroll' }, svg), status,
       EV.el('div', { class: 'row' }, [
         EV.el('button', { type: 'button', class: 'btn', onclick: doCheck }, 'Sjekk koblingen'),
         EV.el('button', { type: 'button', class: 'btn ghost', onclick: () => { if (!mine().length || confirm('Fjerne ledningene du har trukket i denne delen?')) { user = user.filter(w => !inPart(w)); shown = false; changed(); } } }, 'Fjern ledningene'),
         EV.el('button', { type: 'button', class: 'btn ghost', onclick: () => { if (mine().length && !confirm('Erstatte ledningene dine med løsningsforslaget?')) return; user = user.filter(w => !inPart(w)).concat(sk.fasit.filter(inPart).map(w => w.slice())); shown = true; changed(); } }, 'Vis løsningsforslag')
-      ]), result);
+      ]), result]);
 
     function save() { EV.store.set(key, { wires: user, part }); }
     function changed() { sel = null; save(); draw(); EV.clear(result); api.onChange(); }

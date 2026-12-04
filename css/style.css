@@ -611,3 +611,23 @@ details.think p { margin: .6em 0 0; color: var(--ink-2); }
 .feil-state.bad { background: color-mix(in srgb, #d4372c 22%, var(--surface)); }
 .page-body[hidden] { display: none; }
 @media (max-width: 720px) { .feil-meter { grid-template-columns: 1fr; } }
+
+/* ---------- Egne anlegg, lærermodus og deling ---------- */
+.pls-teach > section { margin: 0 0 1.2rem; }
+.pls-field { display: flex; flex-direction: column; gap: .25rem; margin: .5rem 0; font-size: .9rem; font-weight: 600; }
+.pls-field input, .pls-field textarea, .pls-krav input[type=text], .pls-open input, .pls-ioed input[type=text] { font: inherit; font-weight: 400; padding: .4rem .55rem; border: 1px solid var(--line, #ccc); border-radius: 8px; background: var(--surface); color: var(--ink); min-width: 0; }
+.pls-field textarea { resize: vertical; }
+.pls-ioed table select, .pls-krav select { font: inherit; padding: .3rem; border-radius: 6px; max-width: 100%; }
+.pls-ioed input[type=text] { width: 12rem; max-width: 100%; }
+.pls-krav { border: 1px solid var(--line, #ccc); border-radius: 10px; padding: .6rem .8rem; margin: 0 0 .8rem; background: var(--surface); }
+.pls-krav > .row:first-child input { flex: 1; }
+.pls-krav > .row:last-child input { flex: 1; min-width: 12rem; }
+.pls-steps { margin: .5rem 0; padding-left: 1.6rem; }
+.pls-steps li { gap: .4rem; align-items: center; margin: .3rem 0; flex-wrap: wrap; }
+.pls-sec { width: 5rem; font: inherit; padding: .3rem; border-radius: 6px; border: 1px solid var(--line, #ccc); background: var(--surface); color: var(--ink); }
+.pls-share { border: 1px dashed var(--line, #ccc); border-radius: 10px; padding: .6rem .8rem; margin: .6rem 0; }
+.pls-share .row { flex-wrap: nowrap; align-items: flex-start; margin: .35rem 0; }
+.pls-share-in { flex: 1; min-width: 0; font: inherit; font-size: .8rem; font-family: ui-monospace, monospace; padding: .4rem; border: 1px solid var(--line, #ccc); border-radius: 8px; background: var(--surface-2); color: var(--ink); resize: none; word-break: break-all; }
+.pls-open .row input { flex: 1; }
+.pls-panel-ed { margin: 0 0 1rem; }
+@media (max-width: 600px) { .pls-share .row { flex-wrap: wrap; } .pls-share-in { flex-basis: 100%; } }

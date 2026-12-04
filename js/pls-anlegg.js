@@ -334,4 +334,5 @@
   });
 
   P.N = N;
+  P.ui = { button, SUPPLY, PLC_DEVS, SKAP_HELP, T };
 })(window.EV);

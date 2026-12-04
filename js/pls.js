@@ -63,6 +63,12 @@
       });
       main.append(el('h2', { text: 'Feilsøking i skapet' }), fg);
     }
+    if (P.egen) {
+      const lg = el('div', { class: 'cards' }, [
+        el('a', { class: 'card', href: '#/pls/fri' }, [el('div', { class: 'card-top' }, [el('span', { class: 'badge', text: 'Fritt' })]), el('h3', { text: 'Fri programmering' }), el('p', { text: 'Velg dine egne knapper, brytere, lamper, motorer og summere. Programmer og koble opp uten krav.' })]),
+        el('a', { class: 'card', href: '#/pls/lag' }, [el('div', { class: 'card-top' }, [el('span', { class: 'badge', text: 'Lærermodus' })]), el('h3', { text: 'Lag egen oppgave' }), el('p', { text: 'Lag anlegg, oppgavetekst og krav som testes automatisk, og del oppgaven med en lenke.' })])]);
+      main.append(el('h2', { text: 'Lag selv' }), lg, P.egen.openBox());
+    }
 
     const prose = el('section', { class: 'prose pls-basics' });
     prose.append(el('h2', { text: 'Slik jobber en PLS' }),
@@ -108,7 +114,8 @@
   }
 
   /* ======================= Oppgaveside ======================= */
-  function taskPage(main, sc) {
+  function taskPage(main, sc, opts) {
+    opts = opts || {};
     const key = 'pls:' + sc.id;
     let prog = EV.store.get(key, null);
     if (!validProg(prog)) prog = P.emptyProgram();
@@ -125,7 +132,9 @@
       el('p', { class: 'eyebrow' }, [el('a', { href: '#/pls', text: 'PLS' }), ' · ' + sc.level]),
       el('h1', { text: sc.title }), el('p', { class: 'lead', text: sc.blurb }),
       P.faults && P.faults[sc.id] ? el('p', { class: 'small' }, [el('a', { href: '#/pls/' + sc.id + '/feil', text: 'Feilsøk dette anlegget →' })]) : null]), root);
-    root.append(el('details', { class: 'pls-task figure', open: true }, [el('summary', { text: 'Oppgaven' }), el('div', { class: 'prose', html: sc.task })]));
+    root.append(el('details', { class: 'pls-task figure', open: true }, [el('summary', { text: 'Oppgaven' }), el('div', { class: 'prose', html: sc.task }),
+      sc.testDefs && sc.testDefs.length ? el('div', { class: 'prose' }, [el('p', {}, el('b', { text: 'Kravene' })), el('ol', {}, sc.testDefs.map(t => el('li', { text: t.title })))]) : null]));
+    if (opts.extra) root.append(opts.extra);
 
     /* ---------- Anlegg og PLS-front ---------- */
     const plantSvg = S('svg', { class: 'pls-plant', role: 'img', 'aria-label': 'Anlegget. Trykk og hold knappene for å bruke dem.' });
@@ -176,7 +185,7 @@
 
     /* ---------- Faner ---------- */
     const panes = {};
-    const tabs = [['prog', 'Program']].concat(sc.grafcet ? [['graf', 'GRAFCET']] : [], [['sym', 'Symboler'], ['diag', 'Tidsdiagram']]).concat(sc.skap ? [['skap', 'Oppkobling']] : [], [['test', 'Krav og test']]);
+    const tabs = [['prog', 'Program']].concat(sc.grafcet ? [['graf', 'GRAFCET']] : [], [['sym', 'Symboler'], ['diag', 'Tidsdiagram']]).concat(sc.skap ? [['skap', 'Oppkobling']] : [], sc.tests && sc.tests.length ? [['test', 'Krav og test']] : []);
     let tab = 'prog';
     const tabBar = EV.segmented(tabs.map(([value, label]) => ({ value, label })), 'prog', v => { tab = v; Object.keys(panes).forEach(k => { panes[k].hidden = k !== v; }); if (v === 'sym') renderSymbols(); if (v === 'test') renderTests(null); });
     tabBar.classList.add('pls-tabs');
@@ -209,11 +218,18 @@
     } }, 'Hent tilbake mitt program');
     const toolbar = el('div', { class: 'row pls-bar' }, [undoBtn,
       el('button', { type: 'button', class: 'btn ghost small', onclick: () => { if (confirm('Slette hele programmet og starte på nytt?')) commit(() => { prog = P.emptyProgram(); }); } }, 'Tøm program'),
-      el('button', { type: 'button', class: 'btn ghost small', onclick: showSolution }, 'Løsningsforslag'), restoreBtn, status]);
+      sc.solution ? el('button', { type: 'button', class: 'btn ghost small', onclick: showSolution }, 'Løsningsforslag') : null, restoreBtn,
+      el('button', { type: 'button', class: 'btn ghost small', onclick: shareProg }, 'Del programmet'), status]);
+    const shareHost = el('div');
     const progHost = el('div', { class: 'pls-prog' });
     const errBox = el('div', { class: 'pls-errors' });
     const dl = el('datalist', { id: 'pls-ops-' + sc.id });
-    const editor = el('div', { class: 'pls-editor' }, [palette, toolbar, progHost, errBox, dl]);
+    const editor = el('div', { class: 'pls-editor' }, [palette, toolbar, shareHost, progHost, errBox, dl]);
+    async function shareProg() {
+      const code = await P.egen.encode(Object.assign({ v: 1, p: { networks: prog.networks, symbols: prog.symbols } }, sc.custom ? { s: sc.def } : { id: sc.id }));
+      EV.clear(shareHost);
+      shareHost.append(P.egen.shareBox(code, 'programmet'), el('button', { type: 'button', class: 'btn ghost small', onclick: () => EV.clear(shareHost) }, 'Lukk'));
+    }
     panes.prog.append(editor, el('p', { class: 'small muted', html: 'Velg et element i verktøylinja og klikk i en rute. Utganger havner alltid i kolonnen til høyre. Tomme ruter foran en utgang kobles automatisk. Grønt betyr at det går strøm (signal 1) akkurat nå.' }));
     let refs = [];
 
@@ -572,7 +588,12 @@
     }
 
     resetPlant();
+    if (opts.prog && validProg(opts.prog)) {
+      if (prog.networks.some(n => n.cells.some(r => r.some(c => c)))) EV.store.set(key + ':backup', clone(prog));
+      prog = clone(opts.prog);
+    }
     afterChange(); hist.length = 0; undoBtn.disabled = true;
+    if (opts.prog) flash('Programmet fra lenken er lastet.' + (restoreBtn.hidden ? '' : ' Ditt eget kan hentes tilbake.'));
     requestAnimationFrame(frame);
   }
 
@@ -657,8 +678,14 @@
   EV.pages = EV.pages || {};
   EV.pages.pls = function (main, parts) {
     const sc = parts[1] && P.scenarios.find(s => s.id === parts[1]);
+    if (parts[1] === 'fri') return P.egen.freePage(main);
+    if (parts[1] === 'lag') return P.egen.teacherPage(main);
+    if (parts[1] === 'utkast') return taskPage(main, P.egen.utkast(), { extra: el('div', { class: 'callout note' }, [el('b', { text: 'Prøve av oppgaven din' }), el('p', {}, ['Slik ser eleven oppgaven. Lag gjerne løsningsforslaget her, og ', el('a', { href: '#/pls/lag', text: 'gå tilbake til lærermodus' }), ' for å hente det.'])]) });
+    if (parts[1] === 'delt' && parts[2]) return P.egen.sharedPage(main, parts[2]);
     if (sc && parts[2] === 'feil' && P.faults && P.faults[sc.id]) faultPage(main, sc);
     else if (sc) taskPage(main, sc); else hub(main);
   };
   if (EV.pageNav) EV.pageNav.pls = 'pls';
+  P.taskPage = taskPage;
+  P.validProg = validProg;
 })(window.EV);
