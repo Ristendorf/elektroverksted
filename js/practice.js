@@ -218,7 +218,7 @@
       el('button', { type: 'button', class: 'btn ghost danger', onclick: () => { if (confirm('Slette alle resultater, prøver og repetisjonslista i denne nettleseren? Det kan ikke angres.')) { resetProgress(); location.reload(); } } }, 'Nullstill')
     ]), ta, msg);
   }
-  const PROGRESS_KEYS = k => /^ev:(quiz:|review|proveLog|challenges|feilsok|kobling)/.test(k);
+  const PROGRESS_KEYS = k => /^ev:(quiz:|review|proveLog|challenges|feilsok|kobling|pls)/.test(k);
   function exportCode() {
     const o = {};
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (PROGRESS_KEYS(k)) o[k] = localStorage.getItem(k); }

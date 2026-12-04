@@ -37,7 +37,9 @@ Ingen pakker må installeres.
 | Feilsøkingsoppdrag og koblingsoppgaver | ferdig |
 | Formelark (utskrift), søk og fremgangsside med eksport/import | ferdig |
 | Slik virker det: 3D-modeller av asynkronmotor, spole, kontaktor, automatsikring, transformator og jordfeilbryter | ferdig |
-| Generator, PLS | kommer |
+| PLS trinn 1: ladder-editor (Siemens-stil), simulator, garasjeport og lampe med automatiske kravtester og tidsdiagram | ferdig |
+| PLS: oppkobling i skap, GRAFCET, PLS-feilsøking, fritegning og lærermodus, flere anlegg | kommer |
+| Generator | kommer |
 
 ## Oppbygging
 
@@ -59,10 +61,14 @@ js/m3d.js             liten 3D-motor uten avhengigheter (canvas, flate polygoner
 js/modeller.js        3D-modellene motor og spole (+ felles hjelpere)
 js/modeller2.js       3D-modellene kontaktor, automatsikring, transformator og jordfeilbryter
 js/virker.js          sidene «Slik virker det»
+js/pls-kjerne.js      PLS-kjernen: ladder-kompilator, scan-syklus, timere, tellere og testrigg (ingen DOM)
+js/pls-anlegg.js      PLS-anleggene med tegning, krav (automatiske tester) og løsningsforslag
+js/pls.js             PLS-sidene: oversikt, ladder-editor, symboler, tidsdiagram og kravtest
 tests/solver.test.js  tester for kretsløseren: node tests/solver.test.js
 tests/oppgaver.test.js  kjører alle regneoppgavene og utfordringene og sjekker at fasiten stemmer med løsningen: node tests/oppgaver.test.js
 tests/m3d.test.js       sjekker at 3D-formene er lukkede og har normalene ut: node tests/m3d.test.js
 tests/kobling.test.js   sjekker at koblingsoppgavene godkjenner løsningen og fanger typiske feil: node tests/kobling.test.js
+tests/pls.test.js       sjekker PLS-kjernen, at løsningsforslagene består kravene og at feilprogram stryker: node tests/pls.test.js
 ```
 
 Et nytt kapittel lages som en ny fil i `js/kapitler/` som kaller
