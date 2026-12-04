@@ -598,3 +598,16 @@ details.think p { margin: .6em 0 0; color: var(--ink-2); }
 .graf-field .chip { padding: 2px 9px; font: 600 .82rem var(--mono); }
 .graf-field .bad, .graf-panel .bad { color: var(--bad); }
 .graf-help summary { font-weight: 700; cursor: pointer; }
+.skap-board .klemme.probe1 { fill: var(--hot, #e0533d); stroke: var(--hot, #e0533d); }
+.skap-board .klemme.probe2 { fill: var(--ink); }
+
+/* ---------- Feilsøking i skap ---------- */
+.feil-pick { margin: 0 0 1rem; align-items: center; }
+.feil-meter { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem; margin: 1rem 0; }
+.feil-meter > div { display: flex; flex-direction: column; gap: .5rem; }
+.feil-meter select { max-width: 100%; }
+.feil-status { align-items: center; margin: .5rem 0; }
+.feil-state { font-weight: 700; padding: .3rem .7rem; border-radius: 8px; background: var(--surface-2); }
+.feil-state.bad { background: color-mix(in srgb, #d4372c 22%, var(--surface)); }
+.page-body[hidden] { display: none; }
+@media (max-width: 720px) { .feil-meter { grid-template-columns: 1fr; } }

@@ -52,6 +52,17 @@
       el('h3', { text: s.title }), el('p', { text: s.blurb })])));
     COMING.forEach(([t, b]) => grid.append(el('div', { class: 'card soon' }, [el('div', { class: 'card-top' }, [el('span', { class: 'badge', text: 'Kommer' })]), el('h3', { text: t }), el('p', { text: b })])));
     main.append(grid);
+    if (P.faults) {
+      const fd = EV.store.get('plsFeil', {});
+      const fg = el('div', { class: 'cards' });
+      P.scenarios.filter(s => P.faults[s.id]).forEach(s => {
+        const n = P.faults[s.id].filter(x => fd[s.id + ':' + x.id] != null).length;
+        fg.append(el('a', { class: 'card', href: '#/pls/' + s.id + '/feil' }, [
+          el('div', { class: 'card-top' }, [el('span', { class: 'badge', text: 'Feilsøking' }), n ? el('span', { class: 'success', text: n + ' av ' + P.faults[s.id].length + ' funnet' }) : null]),
+          el('h3', { text: 'Feilsøk: ' + s.title }), el('p', { text: 'En skjult feil i skapet: brudd, defekt komponent eller manglende forsyning. Finn den med multimeteret.' })]));
+      });
+      main.append(el('h2', { text: 'Feilsøking i skapet' }), fg);
+    }
 
     const prose = el('section', { class: 'prose pls-basics' });
     prose.append(el('h2', { text: 'Slik jobber en PLS' }),
@@ -112,7 +123,8 @@
     const root = el('div', { class: 'pls-page' });
     main.append(el('section', { class: 'page-head' }, [
       el('p', { class: 'eyebrow' }, [el('a', { href: '#/pls', text: 'PLS' }), ' · ' + sc.level]),
-      el('h1', { text: sc.title }), el('p', { class: 'lead', text: sc.blurb })]), root);
+      el('h1', { text: sc.title }), el('p', { class: 'lead', text: sc.blurb }),
+      P.faults && P.faults[sc.id] ? el('p', { class: 'small' }, [el('a', { href: '#/pls/' + sc.id + '/feil', text: 'Feilsøk dette anlegget →' })]) : null]), root);
     root.append(el('details', { class: 'pls-task figure', open: true }, [el('summary', { text: 'Oppgaven' }), el('div', { class: 'prose', html: sc.task })]));
 
     /* ---------- Anlegg og PLS-front ---------- */
@@ -564,10 +576,89 @@
     requestAnimationFrame(frame);
   }
 
+  /* ======================= Feilsøking i skapet ======================= */
+  const lastFault = {};
+  function faultPage(main, sc) {
+    const list = P.faults[sc.id];
+    let f; do { f = EV.rnd.pick(list); } while (f.id === lastFault[sc.id] && list.length > 1);
+    lastFault[sc.id] = f.id;
+    const fx = P.feil.applyFault(sc.skap, sc.skap.fasit, f), scF = Object.assign({}, sc, { skap: fx.sk });
+    const sol = sc.solution(), plc = new P.PLC(clone({ networks: sol.networks, symbols: sol.symbols }), sc.io);
+    let base, plant, updPlant = () => {}, simT = 0;
+    main.append(el('section', { class: 'page-head' }, [
+      el('p', { class: 'eyebrow' }, [el('a', { href: '#/pls', text: 'PLS' }), ' · ', el('a', { href: '#/pls/' + sc.id, text: sc.title }), ' · Feilsøking']),
+      el('h1', { text: 'Feilsøk: ' + sc.title }),
+      el('p', { class: 'lead', text: 'Anlegget er koblet som i fasiten, og PLS-programmet er riktig. Likevel er det en feil i skapet. Prøv anlegget, les lysdiodene på PLS-en, og mål deg fram til feilen med så få målinger som mulig.' })]));
+    const root = el('div', { class: 'pls-page' });
+    main.append(root);
+    const plantSvg = S('svg', { class: 'pls-plant', role: 'img', 'aria-label': 'Anlegget. Trykk og hold knappene for å bruke dem.' });
+    const extrasRow = el('div', { class: 'row pls-extras' }), faultMsg = el('div', { class: 'pls-fault', role: 'status' });
+    const leds = {};
+    const ledList = (pre, title) => el('div', { class: 'pls-io' }, [el('div', { class: 'pls-io-h', text: title })].concat(Array.from({ length: 8 }, (_, b) => {
+      const a = pre + '0.' + b, led = el('span', { class: 'led ' + (pre === 'I' ? 'in' : 'out') });
+      leds[a] = led;
+      return el('div', { class: 'pls-io-row' }, [led, el('span', { class: 'pls-io-a', text: a }), el('span', { class: 'pls-io-n', text: P.nameOf(a, sc.io, sol.symbols) || '' })]);
+    })));
+    const clock = el('span', { class: 'pls-clock' });
+    root.append(el('div', { class: 'pls-rig' }, [
+      el('div', { class: 'figure pls-plant-fig' }, [el('h3', { text: 'Anlegget' }), el('div', { class: 'cap', text: 'Trykk og hold på knappene, her eller i skapet.' }), plantSvg, extrasRow, faultMsg]),
+      el('div', { class: 'figure pls-cpu-fig' }, [el('div', { class: 'pls-cpu' }, [
+        el('div', { class: 'pls-cpu-top' }, [el('b', { text: 'PLS · CPU' }), el('span', { class: 'pls-run' }, [el('span', { class: 'led run on' }), ' RUN'])]),
+        el('div', { class: 'pls-io-grid' }, [ledList('I', 'Innganger'), ledList('Q', 'Utganger')])]),
+        el('div', { class: 'pls-ctrl' }, [el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn ghost', onclick: () => resetPlant() }, 'Nullstill anlegg'), clock]),
+          el('p', { class: 'small muted', text: 'Lysdiodene på inngangene viser hva PLS-en ser. Lysdiodene på utgangene viser hva programmet vil, ikke om det faktisk kommer spenning ut.' })])])]));
+    function resetPlant() {
+      base = sc.plant({ pos: 0.5 });
+      plant = P.wire(scF, fx.wires, base);
+      EV.clear(plantSvg); updPlant = sc.draw(plantSvg, plant);
+      EV.clear(extrasRow);
+      (sc.extras ? sc.extras(base) : []).forEach(x => {
+        const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': 'false' }, x.label);
+        b.onclick = () => { x.set(!x.get()); b.classList.toggle('on', x.get()); b.setAttribute('aria-pressed', String(x.get())); };
+        extrasRow.append(b);
+      });
+      plc.reset(); simT = 0;
+    }
+    resetPlant();
+    const live = () => ({ ev: plant.skapEv(), phys: P.skap.physOf(fx.sk, base), trip: plant.skapSt().trip, q: plant.skapQ() });
+    const fv = P.feilView({
+      sc: scF, sk: fx.sk, wires: fx.wires, faults: list, fault: f, press: (k, v) => base.set(k, v), live,
+      newJob: () => { EV.clear(main); faultPage(main, sc); window.scrollTo(0, 0); },
+      note: 'Spenningsmåling gjøres mens anlegget går. Kontinuitetsmåling gjøres spenningsløst, med kontaktorene falt ut. Velg diagnosen når du er sikker.',
+      situation: () => {
+        const held = Object.keys(base.btn).filter(k => base.btn[k]).map(k => k + ' inne');
+        const on = Object.keys(leds).filter(a => a[0] === 'Q' && plc.get(a)).map(a => a + ' på');
+        return held.concat(on).join(', ') || 'i ro';
+      },
+      onSolved: n => { const d = EV.store.get('plsFeil', {}); const k = sc.id + ':' + f.id; d[k] = Math.min(d[k] || 99, n); EV.store.set('plsFeil', d); }
+    });
+    root.append(el('h2', { text: 'Skapet' }), fv.el);
+    let last = performance.now(), acc = 0;
+    (function frame(now) {
+      if (!root.isConnected) return;
+      acc += Math.min(0.25, (now - last) / 1000); last = now;
+      let k = 0;
+      while (acc >= P.SCAN && k < 150) {
+        plc.scan(P.SCAN, plant.inputs());
+        const out = {}; for (let b = 0; b < 8; b++) out['Q0.' + b] = plc.get('Q0.' + b);
+        plant.step(P.SCAN, out); simT += P.SCAN; acc -= P.SCAN; k++;
+      }
+      if (k >= 150) acc = 0;
+      updPlant();
+      Object.keys(leds).forEach(a => leds[a].classList.toggle('on', plc.get(a)));
+      clock.textContent = 'Tid ' + EV.num(simT, 3) + ' s';
+      const fm = plant.fault ? '⚠ ' + plant.fault + ' Trykk «Nullstill anlegg».' : '';
+      if (faultMsg.textContent !== fm) { faultMsg.textContent = fm; faultMsg.className = 'pls-fault' + (fm ? ' show' : ''); }
+      fv.update(live());
+      requestAnimationFrame(frame);
+    })(last);
+  }
+
   EV.pages = EV.pages || {};
   EV.pages.pls = function (main, parts) {
     const sc = parts[1] && P.scenarios.find(s => s.id === parts[1]);
-    if (sc) taskPage(main, sc); else hub(main);
+    if (sc && parts[2] === 'feil' && P.faults && P.faults[sc.id]) faultPage(main, sc);
+    else if (sc) taskPage(main, sc); else hub(main);
   };
   if (EV.pageNav) EV.pageNav.pls = 'pls';
 })(window.EV);

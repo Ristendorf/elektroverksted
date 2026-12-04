@@ -111,8 +111,15 @@
 
   function page(main) {
     main.appendChild(el('section', { class: 'page-head' }, [el('h1', { text: 'Feilsøking' }),
-      el('p', { class: 'lead', html: 'Du er tilkalt til en kurs med en feil. Velg måletype, klikk på to målepunkter og trykk <b>Mål</b>. Når du vet hva feilen er, velger du diagnose. Jo færre målinger, jo bedre.' })]));
-    const w = el('div', { class: 'page-body' }); main.appendChild(w);
+      el('p', { class: 'lead', html: 'Du er tilkalt til et anlegg med en feil. Velg måletype, klikk på to målepunkter og trykk <b>Mål</b>. Når du vet hva feilen er, velger du diagnose. Jo færre målinger, jo bedre.' })]));
+    const w = el('div', { class: 'page-body' }), motor = el('div', { class: 'page-body', hidden: true });
+    main.appendChild(el('div', { class: 'row feil-pick' }, [el('span', { class: 'small muted', text: 'Oppdrag:' }),
+      EV.segmented([{ value: 'kurs', label: 'Kurs 230 V' }, { value: 'motor', label: 'Motorstart 400 V' }], 'kurs', v => {
+        w.hidden = v !== 'kurs'; motor.hidden = v !== 'motor';
+        if (v === 'motor' && !motor.firstChild) EV.motorMission(motor);
+      }),
+      el('a', { class: 'small', href: '#/pls', text: 'Feilsøking i PLS-skap →' })]));
+    main.appendChild(w); main.appendChild(motor);
     let fault, mode = 'spenning', probes = [], count = 0, solved = false, log = [];
     const stats = EV.store.get('feilsok', { solved: 0, measures: 0, best: {} });
     const symptom = el('div', { class: 'callout note' });

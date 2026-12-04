@@ -28,7 +28,7 @@
       links: (on) => (on ? [['1', '2'], ['3', '4'], ['5', '6'], ['13', '14']] : [['21', '22']]) },
     lamp24: { w: 56, h: 56, terms: [['X1', -14, 40], ['X2', 14, 40]] },
     net3: { w: 116, h: 60, ac: true, terms: [['L1', -39, 42], ['L2', -13, 42], ['L3', 13, 42], ['PE', 39, 42]] },
-    mv: { w: 96, h: 74, ac: true, terms: [['1', -26, -49], ['3', 0, -49], ['5', 26, -49], ['2', -26, 49], ['4', 0, 49], ['6', 26, 49]], links: (tripped) => (tripped ? [] : [['1', '2'], ['3', '4'], ['5', '6']]) },
+    mv: { w: 118, h: 74, ac: ['1', '2', '3', '4', '5', '6'], terms: [['1', -40, -49], ['3', -16, -49], ['5', 8, -49], ['95', 40, -49], ['2', -40, 49], ['4', -16, 49], ['6', 8, 49], ['96', 40, 49]], links: (tripped) => (tripped ? [] : [['1', '2'], ['3', '4'], ['5', '6'], ['95', '96']]) },
     motor: { w: 170, h: 90, ac: true, terms: [['U', -54, -58], ['V', -18, -58], ['W', 18, -58], ['PE', 54, -58]] }
   };
   const split = t => { const i = t.indexOf('.'); return [t.slice(0, i), t.slice(i + 1)]; };
@@ -42,6 +42,11 @@
   const byType = (sk, t) => sk.devices.filter(d => d.type === t);
 
   /* ---------- Motoren ---------- */
+  /** Defekte kontakter: 'open' (alle), 'nc-open' (11–12 / 21–22), 'no-open' (13–14), 'main-3' (3–4) */
+  function defectBlocks(def, a, b) {
+    const k = [a, b].sort().join('-');
+    return def === 'open' || (def === 'nc-open' && (k === '11-12' || k === '21-22')) || (def === 'no-open' && k === '13-14') || (def === 'main-3' && k === '3-4');
+  }
   function build(sk, wires, phys, dyn, q, trip) {
     const parent = {};
     allTerms(sk).forEach(t => { parent[t] = t; });
@@ -53,6 +58,7 @@
       let ls = [];
       if (d.type === 'btn' || d.type === 'lim') ls = ty.links(!!phys[d.id]);
       else if (d.type === 'cont') ls = ty.links(!!dyn.cont[d.id]);
+      if (d.defect) ls = ls.filter(([a, b]) => !defectBlocks(d.defect, a, b));
       else if (d.type === 'mv') ls = ty.links(!!trip[d.id]);
       else if (d.type === 'photo' && dyn.photo[d.id]) ls = [['BK', 'BN']];
       else if (d.type === 'plc' && dyn.qen) ls = Q8.filter(a => q[a]).map(a => [a, '3L+']);
@@ -61,7 +67,7 @@
     return find;
   }
   function derive(sk, f, phys) {
-    const G = byType(sk, 'psu')[0].id, A = byType(sk, 'plc')[0].id, N = byType(sk, 'net3')[0];
+    const G = byType(sk, 'psu')[0].id, A = (byType(sk, 'plc')[0] || {}).id, N = byType(sk, 'net3')[0];
     const p = f(G + '.+'), n = f(G + '.-');
     let fault = null, twoPh = false, motor = 0, dcBad = false;
     const L = N ? ['L1', 'L2', 'L3', 'PE'].map(k => f(N.id + '.' + k)) : [];
@@ -72,18 +78,18 @@
     }
     if (p === n) { dcBad = true; if (!fault) fault = 'Kortslutning mellom +24 V og 0 V. Likeretteren G1 kobler ut.'; }
     const ok = !dcBad;
-    const plcOn = ok && f(A + '.L+') === p && f(A + '.M') === n;
+    const plcOn = !!A && ok && f(A + '.L+') === p && f(A + '.M') === n;
     const qen = plcOn && f(A + '.3L+') === p && f(A + '.3M') === n;
     const com = plcOn && f(A + '.1M') === n;
     const inputs = {}; I8.forEach(a => { inputs[a] = com && f(A + '.' + a) === p; });
     const across = (a, b) => ok && ((f(a) === p && f(b) === n) || (f(a) === n && f(b) === p));
     const coil = {}, lamps = {}, photo = {};
-    byType(sk, 'cont').forEach(d => { coil[d.id] = across(d.id + '.A1', d.id + '.A2'); });
-    byType(sk, 'lamp24').forEach(d => { lamps[d.id] = across(d.id + '.X1', d.id + '.X2'); });
+    byType(sk, 'cont').forEach(d => { coil[d.id] = d.defect !== 'coil-open' && across(d.id + '.A1', d.id + '.A2'); });
+    byType(sk, 'lamp24').forEach(d => { lamps[d.id] = d.defect !== 'open' && across(d.id + '.X1', d.id + '.X2'); });
     byType(sk, 'photo').forEach(d => { photo[d.id] = ok && f(d.id + '.BN') === p && f(d.id + '.BU') === n && !phys[d.id]; });
     const M = byType(sk, 'motor')[0];
     if (M && N && !fault) {
-      const ph = ['U', 'V', 'W'].map(k => { const r = f(M.id + '.' + k); const i = L.slice(0, 3).indexOf(r); return i < 0 ? null : i; });
+      const ph = ['U', 'V', 'W'].map(k => { if (M.defect === k + '-open') return null; const r = f(M.id + '.' + k); const i = L.slice(0, 3).indexOf(r); return i < 0 ? null : i; });
       const present = ph.filter(x => x != null), distinct = new Set(present).size;
       if (distinct === 3) motor = [[0, 1, 2], [1, 2, 0], [2, 0, 1]].some(e => e.every((v, i) => v === ph[i])) ? 1 : -1;
       else if (distinct === 2) twoPh = true;
@@ -111,7 +117,7 @@
 
   /** Pakker anlegget inn så det går gjennom koblingen. */
   P.wire = function (sc, wires, base) {
-    const sk = sc.skap, st = { cont: {}, photo: {}, trip: {}, two: 0 };
+    const sk = sc.skap, st = { cont: {}, photo: {}, trip: Object.assign({}, sk.trip), two: 0 };
     let lastQ = {}, ev = null;
     const over = {
       inputs() { const r = evalSkap(sk, wires, physOf(sk, base), lastQ, Object.assign({}, st), false); ev = ev || r; return r.inputs; },
@@ -122,10 +128,12 @@
         if (st.two > 0.5 && !base.fault) { base.fault = 'Motoren fikk bare to faser og brummet. Motorvernet Q1 løste ut.'; byType(sk, 'mv').forEach(d => { st.trip[d.id] = true; }); }
         if (ev.fault && !base.fault) base.fault = ev.fault;
         base.step(dt, base.fault ? {} : sk.drive(ev));
+        const ls = byType(sk, 'lamp24'); if (ls.length && 'lamp' in base) base.lamp = !base.fault && ls.some(d => ev.lamps[d.id]);
       },
       set(k, v) { base.set(k, v); },
       skapEv() { return ev; },
-      skapQ() { return lastQ; }
+      skapQ() { return lastQ; },
+      skapSt() { return st; }
     };
     return new Proxy(base, { get(t, k) { return k in over ? over[k] : t[k]; }, set(t, k, v) { t[k] = v; return true; } });
   };
@@ -223,7 +231,7 @@
     g.append(body);
     const lab = (t, dy, st) => g.append(T(x, y + dy, t, st || 'font-size:11px;font-weight:700', 'middle'));
     let upd = () => {};
-    if (d.type === 'psu') { lab('G1', 4); lab('230 V AC → 24 V DC', 20, 'font-size:9.5px;fill:var(--muted)'); }
+    if (d.type === 'psu') { lab(d.name || 'G1', 4); lab(d.sub || '230 V AC → 24 V DC', 20, 'font-size:9.5px;fill:var(--muted)'); }
     else if (d.type === 'plc') {
       lab(d.name, -6, 'font-size:13px;font-weight:700'); lab('DC/DC/DC · inngangene øverst, utgangene nederst', 12, 'font-size:10px;fill:var(--muted)');
       const leds = {};
@@ -265,25 +273,25 @@
     } else if (d.type === 'lamp24') {
       body.setAttribute('opacity', 0);
       const c = S('circle', { cx: x, cy: y, r: 22, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 });
-      g.append(c, S('path', { d: `M${x - 15},${y - 15} L${x + 15},${y + 15} M${x + 15},${y - 15} L${x - 15},${y + 15}`, stroke: 'var(--ink)', 'stroke-width': 2 }), T(x + 30, y - 12, d.name, 'font-size:11px;font-weight:700'), T(x + 30, y + 2, '24 V', 'font-size:9.5px;fill:var(--muted)'));
+      g.append(c, S('path', { d: `M${x - 15},${y - 15} L${x + 15},${y + 15} M${x + 15},${y - 15} L${x - 15},${y + 15}`, stroke: 'var(--ink)', 'stroke-width': 2 }), T(x + 30, y - 12, d.name, 'font-size:11px;font-weight:700'), T(x + 30, y + 2, d.sub || '24 V', 'font-size:9.5px;fill:var(--muted)'));
       upd = (ev) => { const on = !!ev && !!ev.lamps[d.id]; c.setAttribute('fill', on ? '#ffe680' : 'var(--surface)'); c.style.filter = on ? 'drop-shadow(0 0 8px #ffd23f)' : ''; };
     } else if (d.type === 'net3') { lab(d.name, -8); lab('fra tavla (sikret)', 7, 'font-size:9.5px;fill:var(--muted)'); }
     else if (d.type === 'mv') { lab(d.name, -4); lab('motorvern', 10, 'font-size:9.5px;fill:var(--muted)'); }
     else if (d.type === 'motor') {
       lab(d.name, 4, 'font-size:12px;font-weight:700');
       const rot = T(x, y + 26, '', 'font-size:12px;font-weight:700;fill:var(--good)', 'middle'); g.append(rot);
-      upd = (ev) => { rot.textContent = !ev ? '' : ev.motor > 0 ? '↻ går (opp)' : ev.motor < 0 ? '↺ går (ned)' : ev.twoPh ? '⚠ to faser' : ''; };
+      upd = (ev) => { const dl = d.dirLabels || { pos: '↻ går (opp)', neg: '↺ går (ned)' }; rot.textContent = !ev ? '' : ev.motor > 0 ? dl.pos : ev.motor < 0 ? dl.neg : ev.twoPh ? '⚠ brummer' : ''; };
     }
     return upd;
   }
 
   /** Oppkoblingsfanen. api: {press(btn,v), live() → {ev, phys, q} | null, onChange()} */
   P.skapView = function (sc, api) {
-    const sk = sc.skap, key = 'skap:' + sc.id;
+    const sk = api.sk || sc.skap, key = 'skap:' + sc.id, M = api.measure;
     const hasAC = byType(sk, 'net3').length > 0;
     const saved = EV.store.get(key, {});
-    let user = Array.isArray(saved.wires) ? saved.wires.filter(w => Array.isArray(w) && w.length === 3) : [];
-    let part = hasAC ? (saved.part || 'dc') : 'all', color = 'mbla', sel = null, shown = false;
+    let user = M ? M.wires : Array.isArray(saved.wires) ? saved.wires.filter(w => Array.isArray(w) && w.length === 3) : [];
+    let part = M || !hasAC ? 'all' : (saved.part || 'dc'), color = 'mbla', sel = null, shown = false;
     const fasitAC = sk.fasit.filter(w => isACWire(sk, w)), fasitDC = sk.fasit.filter(w => !isACWire(sk, w));
     const inPart = w => (part === 'all' ? true : part === 'ac' ? isACWire(sk, w) : !isACWire(sk, w));
     const locked = () => (part === 'dc' ? fasitAC : part === 'ac' ? fasitDC : []);
@@ -300,7 +308,7 @@
     const g = S('g'); svg.append(g);
     const status = EV.el('p', { class: 'small muted', role: 'status' });
     const result = EV.el('div');
-    root.append(intro, partSeg ? EV.el('div', { class: 'row' }, [EV.el('b', { text: 'Del:' }), partSeg]) : null,
+    if (M) root.append(EV.el('div', { class: 'skap-scroll' }, svg), status); else root.append(intro, partSeg ? EV.el('div', { class: 'row' }, [EV.el('b', { text: 'Del:' }), partSeg]) : null,
       EV.el('div', { class: 'row' }, [EV.el('b', { text: 'Ledningsfarge:' }), colorSeg]),
       EV.el('div', { class: 'skap-scroll' }, svg), status,
       EV.el('div', { class: 'row' }, [
@@ -328,7 +336,7 @@
         const wg = S('g', { class: 'wire-g' + (lock ? ' locked' : '') });
         wg.append(S('path', { d, fill: 'none', stroke: 'var(--ink)', 'stroke-opacity': 0.35, 'stroke-width': 5.5 }), S('path', { d, fill: 'none', stroke: col.c, 'stroke-width': 3, 'stroke-linecap': 'round' }));
         if (w[2] === 'gg') wg.append(S('path', { d, fill: 'none', stroke: '#f2d43d', 'stroke-width': 3, 'stroke-dasharray': '6 6' }));
-        if (!lock) {
+        if (!lock && !M) {
           const hit = S('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 13, style: 'cursor:pointer' });
           hit.append(S('title', { text: col.name + ' ledning ' + w[0] + ' – ' + w[1] + '. Klikk for å fjerne.' }));
           hit.addEventListener('click', () => { user.splice(user.indexOf(w), 1); shown = false; changed(); });
@@ -339,12 +347,13 @@
       locked().forEach(w => drawWire(w, -1, true));
       mine().forEach(w => drawWire(w, 0, false));
       sk.devices.forEach(d => TYPES[d.type].terms.forEach(([k, dx, dy]) => {
-        const term = d.id + '.' + k, x = d.x + dx, y = d.y + dy, can = termOk(term);
-        const lbl = (TYPES[d.type].label || {})[k] || k;
+        const term = d.id + '.' + k, x = d.x + dx, y = d.y + dy, can = M ? true : termOk(term);
+        const lbl = (d.labels || TYPES[d.type].label || {})[k] || k;
         g.append(T(x, dy < 0 ? y - 10 : y + 18, lbl, 'font-size:' + (d.type === 'plc' ? 9.5 : 10) + 'px;font-weight:700' + (can ? '' : ';opacity:.45'), 'middle'));
-        const c = S('circle', { cx: x, cy: y, r: 6.5, class: 'klemme' + (sel === term ? ' sel' : '') + (can ? '' : ' locked'), tabindex: can ? 0 : null, role: can ? 'button' : null, 'aria-label': 'Klemme ' + d.id + ' ' + lbl });
+        const c = S('circle', { cx: x, cy: y, r: 6.5, class: 'klemme' + (M ? (M.probes()[0] === term ? ' probe1' : M.probes()[1] === term ? ' probe2' : '') : sel === term ? ' sel' : '') + (can ? '' : ' locked'), tabindex: can ? 0 : null, role: can ? 'button' : null, 'aria-label': 'Klemme ' + d.id + ' ' + lbl });
         if (can) {
           const pick = () => {
+            if (M) { M.pick(term); draw(); return; }
             if (!sel) sel = term;
             else if (sel === term) sel = null;
             else {
@@ -359,7 +368,7 @@
         klemmer.push([term, c]);
         g.append(c);
       }));
-      status.textContent = sel ? 'Valgt klemme: ' + sel.replace('.', ' ') + '. Klikk på klemmen du vil koble til (Esc avbryter).' : mine().length + ' ledning' + (mine().length === 1 ? '' : 'er') + ' trukket' + (locked().length ? ', ' + locked().length + ' ferdig koblet (lys).' : '.');
+      status.textContent = M ? 'Klikk på to klemmer for å sette målepinnene.' : sel ? 'Valgt klemme: ' + sel.replace('.', ' ') + '. Klikk på klemmen du vil koble til (Esc avbryter).' : mine().length + ' ledning' + (mine().length === 1 ? '' : 'er') + ' trukket' + (locked().length ? ', ' + locked().length + ' ferdig koblet (lys).' : '.');
     }
     function doCheck() {
       const r = check(sc, effective(), part, mine());
@@ -374,11 +383,11 @@
     document.addEventListener('keydown', function esc(e) { if (!root.isConnected) { if (wasIn) document.removeEventListener('keydown', esc); return; } wasIn = true; if (e.key === 'Escape' && sel) { sel = null; draw(); } });
     drawColors(); draw();
     return {
-      el: root, wires: effective,
+      el: root, wires: effective, redraw: () => draw(),
       update(live) {
         upds.forEach(u => u(live ? live.ev : null, live || { phys: {}, q: {} }));
         const ev = live && live.ev;
-        klemmer.forEach(([t, c]) => {
+        if (!M) klemmer.forEach(([t, c]) => {
           let pot = '';
           if (ev && !ev.fault) { const r = ev.f(t); pot = r === ev.p ? 'p24' : r === ev.n ? 'p0' : ''; }
           if (c.dataset.pot !== pot) { c.dataset.pot = pot; c.classList.toggle('p24', pot === 'p24'); c.classList.toggle('p0', pot === 'p0'); }
@@ -387,5 +396,55 @@
     };
   };
 
-  P.skap = { TYPES, COLORS, evalSkap, check, isACWire, physOf };
+  /* ---------- Målinger for feilsøking ---------- */
+  function voltage(sk, ev, a, b) {
+    if (!ev || !ev.f) return '0 V';
+    const f = ev.f, N = byType(sk, 'net3')[0], volt = sk.ctrlVolt || 24;
+    const pot = t => {
+      const r = f(t);
+      if (ev.p !== ev.n) {
+        if (r === ev.p) return sk.ctrlPhase != null ? { ph: sk.ctrlPhase } : { dc: volt };
+        if (r === ev.n) return sk.ctrlPhase != null ? { pe: true } : { dc: 0 };
+      }
+      if (N) { const i = ['L1', 'L2', 'L3'].map(k => f(N.id + '.' + k)).indexOf(r); if (i >= 0) return { ph: i }; if (r === f(N.id + '.PE')) return { pe: true }; }
+      return null;
+    };
+    const A = pot(a), B = pot(b);
+    if (!A || !B) return '0 V';
+    if (A.dc != null && B.dc != null) return EV.num(Math.abs(A.dc - B.dc), 3) + ' V';
+    if (A.ph != null && B.ph != null) return A.ph === B.ph ? '0 V' : '400 V';
+    if ((A.ph != null && B.pe) || (B.ph != null && A.pe)) return '230 V';
+    if (A.pe && B.pe) return '0 V';
+    return '0 V (ingen felles referanse)';
+  }
+  function resistance(sk, wires, phys, trip, a, b) {
+    const f = build(sk, wires, phys, { cont: {}, photo: {}, qen: false }, {}, trip || {});
+    if (f(a) === f(b)) return '0,1 Ω';
+    const els = [];
+    byType(sk, 'cont').forEach(d => { if (d.defect !== 'coil-open') els.push([f(d.id + '.A1'), f(d.id + '.A2'), 560]); });
+    byType(sk, 'lamp24').forEach(d => { if (d.defect !== 'open') els.push([f(d.id + '.X1'), f(d.id + '.X2'), d.ohm || 48]); });
+    byType(sk, 'motor').forEach(d => ['U', 'V', 'W'].forEach(x => { if (d.defect !== x + '-open') els.push([f(d.id + '.' + x), 'star:' + d.id, 6]); }));
+    /* Nodeanalyse: 1 A inn i a, b er jord. Bare noder som henger sammen med a tas med. */
+    const na = f(a), nb = f(b), seen = new Set([na]), q = [na];
+    while (q.length) { const n = q.pop(); els.forEach(([x, y]) => { const o = x === n ? y : y === n ? x : null; if (o != null && !seen.has(o)) { seen.add(o); q.push(o); } }); }
+    if (!seen.has(nb)) return 'OL (brudd)';
+    const nodes = [...seen].filter(n => n !== nb), ix = new Map(nodes.map((n, i) => [n, i])), N = nodes.length;
+    const G = nodes.map(() => new Array(N + 1).fill(0));
+    els.forEach(([x, y, r]) => {
+      if (!seen.has(x) || x === y) return;
+      const g = 1 / r, i = ix.get(x), j = ix.get(y);
+      if (i != null) G[i][i] += g; if (j != null) G[j][j] += g;
+      if (i != null && j != null) { G[i][j] -= g; G[j][i] -= g; }
+    });
+    G[ix.get(na)][N] = 1;
+    for (let c = 0; c < N; c++) {
+      let p = c; for (let r = c + 1; r < N; r++) if (Math.abs(G[r][c]) > Math.abs(G[p][c])) p = r;
+      [G[c], G[p]] = [G[p], G[c]];
+      for (let r = 0; r < N; r++) if (r !== c && G[r][c]) { const m = G[r][c] / G[c][c]; for (let k = c; k <= N; k++) G[r][k] -= m * G[c][k]; }
+    }
+    const i = ix.get(na), R = G[i][N] / G[i][i];
+    return EV.num(R, 3) + ' Ω';
+  }
+
+  P.skap = { TYPES, COLORS, evalSkap, check, isACWire, physOf, voltage, resistance, byType };
 })(window.EV);
