@@ -182,7 +182,8 @@
   /* ---------- Testrigg: anlegg + PLS uten skjerm ---------- */
   const SCAN = 0.01;
   function Sim(scenario, prog, opts) {
-    this.sc = scenario; this.plant = scenario.plant(opts); this.plc = new PLC(prog, scenario.io); this.t = 0;
+    this.sc = scenario; this.plant = scenario.plant(opts);
+    if (opts && opts.wires && P.wire) this.plant = P.wire(scenario, opts.wires, this.plant); this.plc = new PLC(prog, scenario.io); this.t = 0;
     this.log = [];
   }
   Sim.prototype.step = function () {
@@ -202,9 +203,9 @@
   function TestFail(msg) { this.msg = msg; }
 
   /** Kjører alle kravene i et scenario. Gir [{title, ok, detail}] */
-  function runTests(scenario, prog) {
+  function runTests(scenario, prog, extra) {
     return scenario.tests.map(t => {
-      const sim = new Sim(scenario, prog, t.start);
+      const sim = new Sim(scenario, prog, Object.assign({}, t.start, extra));
       try {
         let res; try { res = t.run(sim); } catch (e) { if (!(e instanceof TestFail) || !sim.plant.fault) throw e; }
         if (sim.plant.fault) return { title: t.title, ok: false, detail: sim.plant.fault };
@@ -216,5 +217,5 @@
     });
   }
 
-  EV.PLS = { W, CONTACTS, OUTPUTS, TYPE_NAME, parseAddr, symbolMap, resolve, nameOf, emptyNet, emptyProgram, compile, PLC, Sim, runTests, SCAN, scenarios: [] };
+  const P = EV.PLS = { W, CONTACTS, OUTPUTS, TYPE_NAME, parseAddr, symbolMap, resolve, nameOf, emptyNet, emptyProgram, compile, PLC, Sim, runTests, SCAN, scenarios: [] };
 })(window.EV);

@@ -104,7 +104,7 @@
     const hist = [];
     let errors = [], loadedOk = false, tool = 'sel', tempo = 1, simT = 0, lastSample = -1;
     const plc = new P.PLC(P.emptyProgram(), sc.io);
-    let plant, updPlant = () => {};
+    let plant, base, updPlant = () => {}, wiredMode = false, skapView = null;
 
     const root = el('div', { class: 'pls-page' });
     main.append(el('section', { class: 'page-head' }, [
@@ -131,20 +131,22 @@
     const cpu = el('div', { class: 'pls-cpu' }, [
       el('div', { class: 'pls-cpu-top' }, [el('b', { text: 'PLS · CPU' }), el('span', { class: 'pls-run' }, [runLed, ' RUN'])]),
       el('div', { class: 'pls-io-grid' }, [ledList('I', 'Innganger'), ledList('Q', 'Utganger')])]);
-    const loadMsg = el('div', { class: 'pls-load small' });
+    const loadMsg = el('div', { class: 'pls-load small' }), wiredMsg = el('div', { class: 'pls-load small' });
     const ctrl = el('div', { class: 'pls-ctrl' }, [
       el('div', { class: 'row' }, [EV.segmented([{ value: 'run', label: 'RUN' }, { value: 'stop', label: 'STOP' }], 'run', v => { plc.running = v === 'run'; }),
         EV.segmented([{ value: 1, label: '1×' }, { value: 2, label: '2×' }, { value: 5, label: '5×' }], 1, v => { tempo = +v; })]),
       el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn ghost', onclick: () => resetPlant() }, 'Nullstill anlegg'), clock]),
-      loadMsg]);
+      sc.skap ? el('div', { class: 'row' }, [EV.segmented([{ value: 'ferdig', label: 'Ferdig koblet' }, { value: 'min', label: 'Min kobling' }], 'ferdig', v => { wiredMode = v === 'min'; resetPlant(); })]) : null,
+      loadMsg, wiredMsg]);
     root.append(el('div', { class: 'pls-rig' }, [plantFig, el('div', { class: 'figure pls-cpu-fig' }, [cpu, ctrl])]));
 
     function resetPlant() {
-      plant = sc.plant({});
+      base = sc.plant({});
+      plant = wiredMode && skapView ? P.wire(sc, skapView.wires(), base) : base;
       EV.clear(plantSvg);
       updPlant = sc.draw(plantSvg, plant);
       EV.clear(extrasRow);
-      (sc.extras ? sc.extras(plant) : []).forEach(x => {
+      (sc.extras ? sc.extras(base) : []).forEach(x => {
         const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': 'false' }, x.label);
         b.onclick = () => {
           const err = x.set(!x.get());
@@ -158,12 +160,16 @@
 
     /* ---------- Faner ---------- */
     const panes = {};
-    const tabs = [['prog', 'Program'], ['sym', 'Symboler'], ['diag', 'Tidsdiagram'], ['test', 'Krav og test']];
+    const tabs = [['prog', 'Program'], ['sym', 'Symboler'], ['diag', 'Tidsdiagram']].concat(sc.skap ? [['skap', 'Oppkobling']] : [], [['test', 'Krav og test']]);
     let tab = 'prog';
     const tabBar = EV.segmented(tabs.map(([value, label]) => ({ value, label })), 'prog', v => { tab = v; Object.keys(panes).forEach(k => { panes[k].hidden = k !== v; }); if (v === 'sym') renderSymbols(); if (v === 'test') renderTests(null); });
     tabBar.classList.add('pls-tabs');
     root.append(tabBar);
     tabs.forEach(([k]) => { panes[k] = el('div', { class: 'pls-pane', hidden: k !== 'prog' }); root.append(panes[k]); });
+    if (sc.skap) {
+      skapView = P.skapView(sc, { press: (k, v) => base.set(k, v), onChange: () => { if (wiredMode) plant = P.wire(sc, skapView.wires(), base); } });
+      panes.skap.append(skapView.el);
+    }
 
     /* ---------- Program ---------- */
     const status = el('span', { class: 'small muted pls-status', role: 'status' });
@@ -468,7 +474,7 @@
     function renderTests(results) {
       const p = panes.test; EV.clear(p);
       const done = EV.store.get('plsDone', {});
-      p.append(el('p', { html: 'Testene kjører programmet ditt mot et eget, usynlig anlegg og prøver hvert krav, også det som kan gå galt. Anlegget du ser over påvirkes ikke.' }));
+      p.append(el('p', { html: 'Testene kjører programmet ditt mot et eget, usynlig anlegg og prøver hvert krav, også det som kan gå galt. Anlegget du ser over påvirkes ikke.' + (wiredMode ? ' <b>Min kobling er valgt</b>, så testene går også gjennom ledningene dine i skapet.' : '') }));
       const list = el('ol', { class: 'pls-tests' });
       sc.tests.forEach((t, i) => {
         const r = results && results[i];
@@ -476,7 +482,7 @@
       });
       const run = () => {
         if (errors.length) { renderTests(null); p.prepend(EV.callout('trap', 'Programmet har feil', 'Rett feilene under programmet først.')); return; }
-        const res = P.runTests(sc, clone(prog));
+        const res = P.runTests(sc, clone(prog), wiredMode ? { wires: skapView.wires() } : undefined);
         renderTests(res);
         const all = res.every(x => x.ok), n = res.filter(x => x.ok).length;
         if (JSON.stringify(prog.networks) === JSON.stringify(sc.solution().networks)) shownSolution = true;
@@ -509,6 +515,10 @@
       else if (!faultMsg.classList.contains('note')) faultMsg.textContent = '';
       if (tab === 'prog') updLadder();
       if (tab === 'diag') drawDiag();
+      const ev = wiredMode && plant.skapEv ? plant.skapEv() : null;
+      const wm = wiredMode && ev && !ev.plcOn && !plant.fault ? '⚠ PLS-en får ikke spenning i koblingen din (L+ og M).' : '';
+      if (wiredMsg.textContent !== wm) wiredMsg.textContent = wm;
+      if (tab === 'skap' && skapView) skapView.update({ ev, phys: P.skap.physOf(sc.skap, base), q: wiredMode && plant.skapQ ? plant.skapQ() : {} });
       requestAnimationFrame(frame);
     }
     function updLadder() {

@@ -556,3 +556,17 @@ details.think p { margin: .6em 0 0; color: var(--ink-2); }
   .pls-tools { top: 52px; }
 }
 .btn[hidden], .chip[hidden] { display: none; }
+/* PLS-oppkobling */
+.skap-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: .6em 0; }
+.skap-board { display: block; width: 100%; min-width: 860px; height: auto; user-select: none; -webkit-user-select: none; }
+.skap-board .skap-dev { fill: var(--surface-2); stroke: var(--ink); stroke-width: 1.6; }
+.skap-board .skap-dev.on { fill: var(--good-soft); stroke: var(--good); stroke-width: 2.4; }
+.skap-board text { fill: var(--ink); }
+.skap-board .skap-led { fill: #444a54; }
+.skap-board .skap-led.on { fill: #4cc27d; }
+.skap-board .skap-press { cursor: pointer; }
+.skap-board .skap-zone { fill: none; stroke: var(--line); stroke-dasharray: 6 5; }
+.skap-board .klemme.locked { opacity: .35; cursor: default; }
+.skap-board .klemme.p24 { fill: #e0533d; }
+.skap-board .klemme.p0 { fill: #2f6fdb; }
+.skap-board .wire-g.locked { opacity: .35; }

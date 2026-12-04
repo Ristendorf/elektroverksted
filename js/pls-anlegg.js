@@ -15,6 +15,11 @@
     return net;
   }
   const S = (tag, attrs, kids) => EV.svg(tag, attrs, kids);
+  const B = c => w => w.concat(c || 'mbla');
+  /* Forsyning til PLS-en: CPU, felles for inngangene og forsyning til utgangene */
+  const SUPPLY = [['G1.+', 'A1.L+'], ['G1.-', 'A1.M'], ['A1.M', 'A1.1M'], ['G1.+', 'A1.3L+'], ['G1.-', 'A1.3M']].map(B());
+  const PLC_DEVS = [{ id: 'G1', type: 'psu', x: 110, y: 230, name: 'G1' }, { id: 'A1', type: 'plc', x: 560, y: 300, name: 'A1 PLS' }];
+  const SKAP_HELP = '<p>Klikk på en klemme og så på en annen for å trekke en ledning. Klikk på en ledning for å fjerne den. Når du velger <b>Min kobling</b> ved PLS-en over, går anlegget gjennom ledningene dine. Da blir klemmene røde på +24 V og blå på 0 V.</p>';
   const T = (x, y, t, style, anchor) => S('text', { x, y, text: t, style: style || 'font-size:12px', 'text-anchor': anchor || null });
 
   /** Trykknapp i tegningen. Holdes inne så lenge pekeren er nede (minst 0,25 s). */
@@ -63,6 +68,19 @@
       g.append(S('rect', { x: 340, y: 60, width: 170, height: 170, rx: 12, fill: 'var(--surface-2)', stroke: 'var(--ink)', 'stroke-width': 2 }), T(425, 84, 'Betjeningspanel', 'font-size:12px;font-weight:700', 'middle'));
       const u1 = button(g, 385, 140, 'S1 På', '#2fa35a', 'S1', plant, 'NO · I0.0'), u2 = button(g, 465, 140, 'S2 Av', '#d4372c', 'S2', plant, 'NC · I0.1');
       return () => { u1(); u2(); bulb.setAttribute('fill', plant.lamp ? '#ffe680' : 'var(--surface)'); glow.setAttribute('opacity', plant.lamp ? 0.35 : 0); };
+    },
+    skap: {
+      view: '0 0 900 560',
+      intro: '<p>Koble opp styrestrømmen: likeretteren G1 gir 24 V DC. PLS-en trenger forsyning til CPU-en (L+ og M), felles 0 V for inngangene (1M) og forsyning til utgangene (3L+ og 3M).</p><p>Knappene har både en NC-kontakt (11–12) og en NO-kontakt (13–14). Velg riktig kontakt for hver knapp.</p>' + SKAP_HELP,
+      devices: PLC_DEVS.concat([
+        { id: 'S1', type: 'btn', x: 380, y: 110, name: 'S1 På', color: '#2fa35a', press: 'S1', act: p => p.btn.S1 },
+        { id: 'S2', type: 'btn', x: 480, y: 110, name: 'S2 Av', color: '#d4372c', press: 'S2', act: p => p.btn.S2 },
+        { id: 'H1', type: 'lamp24', x: 470, y: 480, name: 'H1 Lampe' }]),
+      inputs: [{ addr: 'I0.0', dev: 'S1' }, { addr: 'I0.1', dev: 'S2', nc: true, why: 'Med NC slukker lampa også hvis ledningen til av-knappen ryker.' }],
+      outputs: [{ addr: 'Q0.0', dev: 'H1' }],
+      drive: ev => ({ 'Q0.0': !!ev.lamps.H1 }),
+      fasit: SUPPLY.concat([['G1.+', 'S1.13'], ['S1.14', 'A1.I0.0'], ['S1.13', 'S2.11'], ['S2.12', 'A1.I0.1'], ['A1.Q0.0', 'H1.X1'], ['H1.X2', 'A1.3M']].map(B())),
+      why: 'Utgangen gir +24 V til lampa, og lampa går tilbake til 0 V. Av-knappen er koblet med NC-kontakten, så I0.1 er 1 helt til noen trykker.'
     },
     tests: [
       { title: 'Et kort trykk på S1 tenner lampa, og den blir stående på', run(s) {
@@ -188,6 +206,38 @@
         { label: 'Person i porten', get: () => plant.person, set: v => { plant.person = v; } },
         { label: 'Bil i porten', get: () => plant.car, set: v => { if (v && plant.pos < 0.5) return 'Porten må være mer enn halvveis oppe før bilen kan kjøre inn.'; plant.car = v; } }
       ];
+    },
+    skap: {
+      view: '0 0 900 790',
+      intro: '<p>Koble opp skapet til garasjeporten. Du kan ta én del om gangen: velg <b>Styrestrøm 24 V</b> (hovedstrømmen er da ferdig koblet) eller <b>Hovedstrøm 400 V</b> (styrestrømmen er da ferdig koblet), eller koble <b>hele skapet</b>.</p><ul><li>Knappene og endebryterne har både NC (11–12) og NO (13–14). Stopp og endebrytere skal være NC.</li><li>Fotocella B3 er en PNP-giver med tre ledere: BN til +24 V, BU til 0 V og signalet på BK.</li><li>Kontaktorene har spole (A1–A2), hovedkontakter (1–2, 3–4, 5–6) og hjelpekontakter (13–14 NO, 21–22 NC). Forrigle K1 og K2 mot hverandre med hjelpekontaktene.</li><li>Hovedstrømmen skal gå gjennom motorvernet Q1. K2 skal bytte om to faser, så motoren går motsatt vei.</li></ul>' + SKAP_HELP,
+      devices: PLC_DEVS.concat([
+        { id: 'S1', type: 'btn', x: 330, y: 110, name: 'S1 Opp', color: '#2fa35a', press: 'S1', act: p => p.btn.S1 },
+        { id: 'S2', type: 'btn', x: 420, y: 110, name: 'S2 Ned', color: '#3b4250', press: 'S2', act: p => p.btn.S2 },
+        { id: 'S0', type: 'btn', x: 510, y: 110, name: 'S0 Stopp', color: '#d4372c', press: 'S0', act: p => p.btn.S0 },
+        { id: 'B1', type: 'lim', x: 620, y: 110, name: 'B1 Oppe', act: p => p.pos >= 0.97 },
+        { id: 'B2', type: 'lim', x: 710, y: 110, name: 'B2 Nede', act: p => p.pos <= 0.03 },
+        { id: 'B3', type: 'photo', x: 810, y: 110, name: 'B3 Fotocelle', act: p => p.person || p.car },
+        { id: 'L', type: 'net3', x: 90, y: 330, name: '400 V TN-S' },
+        { id: 'Q1', type: 'mv', x: 240, y: 420, name: 'Q1' },
+        { id: 'K1', type: 'cont', x: 430, y: 520, name: 'K1 Opp' },
+        { id: 'K2', type: 'cont', x: 620, y: 520, name: 'K2 Ned' },
+        { id: 'H1', type: 'lamp24', x: 800, y: 520, name: 'H1 Lys' },
+        { id: 'M1', type: 'motor', x: 530, y: 720, name: 'M1 Portmotor' }]),
+      inputs: [{ addr: 'I0.0', dev: 'S1' }, { addr: 'I0.1', dev: 'S2' }, { addr: 'I0.2', dev: 'S0', nc: true, why: 'Med NC stopper porten også hvis ledningen til stoppknappen ryker.' },
+        { addr: 'I0.3', dev: 'B1', nc: true, why: 'Med NC stopper motoren også hvis ledningen til endebryteren ryker, i stedet for å kjøre porten i endestoppet.' }, { addr: 'I0.4', dev: 'B2', nc: true, why: 'Med NC stopper motoren også hvis ledningen til endebryteren ryker.' }, { addr: 'I0.5', dev: 'B3', nc: true }],
+      outputs: [{ addr: 'Q0.0', dev: 'K1' }, { addr: 'Q0.1', dev: 'K2' }, { addr: 'Q0.2', dev: 'H1' }],
+      interlock: [['K1', 'K2']],
+      motorDir: { K1: 1, K2: -1 },
+      drive: ev => ({ 'Q0.0': ev.motor > 0, 'Q0.1': ev.motor < 0, 'Q0.2': !!ev.lamps.H1 }),
+      fasit: SUPPLY.concat([
+        ['G1.+', 'S1.13'], ['S1.14', 'A1.I0.0'], ['S1.13', 'S2.13'], ['S2.14', 'A1.I0.1'], ['S2.13', 'S0.11'], ['S0.12', 'A1.I0.2'],
+        ['S0.11', 'B1.11'], ['B1.12', 'A1.I0.3'], ['B1.11', 'B2.11'], ['B2.12', 'A1.I0.4'], ['B2.11', 'B3.BN'], ['B3.BU', 'G1.-'], ['B3.BK', 'A1.I0.5'],
+        ['A1.Q0.0', 'K2.21'], ['K2.22', 'K1.A1'], ['K1.A2', 'A1.3M'], ['A1.Q0.1', 'K1.21'], ['K1.22', 'K2.A1'], ['K2.A2', 'K1.A2'], ['A1.Q0.2', 'H1.X1'], ['H1.X2', 'K2.A2']].map(B()),
+        [['L.L1', 'Q1.1'], ['Q1.2', 'K1.1'], ['K1.1', 'K2.1'], ['K1.2', 'M1.U'], ['K2.6', 'M1.U']].map(B('brun')),
+        [['L.L2', 'Q1.3'], ['Q1.4', 'K1.3'], ['K1.3', 'K2.3'], ['K1.4', 'M1.V'], ['K2.4', 'M1.V']].map(B('svart')),
+        [['L.L3', 'Q1.5'], ['Q1.6', 'K1.5'], ['K1.5', 'K2.5'], ['K1.6', 'M1.W'], ['K2.2', 'M1.W']].map(B('gra')),
+        [['L.PE', 'M1.PE', 'gg']]),
+      why: 'Forriglingen sitter nå to steder: i programmet og i hardware med NC-hjelpekontaktene. Henger K1 seg opp (sveiset kontakt), kan K2 likevel ikke trekke. K2 bytter L1 og L3, så motoren går motsatt vei.'
     },
     tests: [
       { title: 'Kort trykk på S1: porten går helt opp og stopper ved endebryteren B1', start: { pos: 0 }, run(s) {
