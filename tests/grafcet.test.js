@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const EV = { el() {}, svg() {}, clear() {}, sym: { text() {} }, store: { get: (k, d) => d, set() {} } };
 const ctx = { window: { EV }, performance: { now: () => 0 }, setTimeout, clearTimeout, Proxy };
-for (const f of ['pls-kjerne.js', 'pls-skap.js', 'pls-grafcet.js', 'pls-anlegg.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
+for (const f of ['pls-kjerne.js', 'pls-skap.js', 'pls-grafcet.js', 'pls-anlegg.js', 'pls-anlegg2.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
 const P = EV.PLS, G = P.grafcet;
 let fail = 0;
 function expect(name, cond, extra) { if (!cond) { fail++; console.log('FEIL:', name, extra !== undefined ? JSON.stringify(extra, null, 1) : ''); } else console.log('ok  ', name); }
@@ -21,7 +21,7 @@ const d = G.dnf(G.parse('/(A + B) · C'));
 expect('dnf: /(A+B)·C = /A·/B·C', d.length === 1 && d[0].length === 3 && d[0][0].neg && d[0][1].neg && !d[0][2].neg, d);
 expect('dnf: (A+B)·(C+D) gir 4 produkter', G.dnf(G.parse('(A + B) · (C + D)')).length === 4);
 
-for (const s of P.scenarios) {
+for (const s of P.scenarios.filter(x => x.grafcet)) {
   const g = s.grafcet();
   const c = G.compile(g, s.io, []);
   expect(s.id + ': fasit-GRAFCET uten feil', !c.errors.length, c.errors);

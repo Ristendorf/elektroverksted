@@ -631,3 +631,5 @@ details.think p { margin: .6em 0 0; color: var(--ink-2); }
 .pls-open .row input { flex: 1; }
 .pls-panel-ed { margin: 0 0 1rem; }
 @media (max-width: 600px) { .pls-share .row { flex-wrap: wrap; } .pls-share-in { flex-basis: 100%; } }
+
+.pls-plant text:not([fill]) { fill: var(--ink); }

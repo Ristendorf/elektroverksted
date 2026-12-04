@@ -187,7 +187,8 @@
     this.log = [];
   }
   Sim.prototype.step = function () {
-    this.plc.scan(SCAN, this.plant.inputs());
+    const inp = this.plant.inputs(), ev = this.plant.skapEv ? this.plant.skapEv() : null;
+    if (ev && !ev.plcOn) { if (this.plc.reset) this.plc.reset(); } else this.plc.scan(SCAN, inp);
     const out = {}; this.sc.io.forEach(s => { const a = parseAddr(s.addr); if (a[0] === 'Q') out[a] = this.plc.get(a); });
     this.plant.step(SCAN, out);
     this.t += SCAN;

@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const EV = { el() {}, svg() {}, clear() {}, sym: { text() {} }, store: { get: (k, d) => d, set() {} }, num: v => String(+(+v).toPrecision(3)).replace('.', ',') };
 const ctx = { window: { EV }, performance: { now: () => 0 }, setTimeout, clearTimeout, Proxy, CompressionStream, DecompressionStream, Response, Blob, TextEncoder, TextDecoder, btoa, atob, location: { href: 'http://x/#/pls', origin: 'http://x', pathname: '/' }, Uint8Array, JSON, Math, String, Object, Array, Set, Error };
-for (const f of ['pls-kjerne.js', 'pls-skap.js', 'pls-anlegg.js', 'pls-egen.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
+for (const f of ['pls-kjerne.js', 'pls-skap.js', 'pls-anlegg.js', 'pls-anlegg2.js', 'pls-egen.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
 const P = EV.PLS, E = P.egen;
 P.validProg = p => p && Array.isArray(p.networks) && Array.isArray(p.symbols) && p.networks.length > 0;
 let fail = 0;

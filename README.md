@@ -42,6 +42,7 @@ Ingen pakker må installeres.
 | PLS trinn 3: GRAFCET-editor (IEC 60848) som kan kjøre anlegget direkte og oversettes til stigediagram med Sett/Tilbakestill-metoden | ferdig |
 | PLS trinn 4: feilsøking i koblingsskap (#/pls/<id>/feil) med multimeter, og motorstart på 400 V med motorvern, kontaktor og selvhold på feilsøkingssiden | ferdig |
 | PLS trinn 5: fri programmering med eget panel (#/pls/fri), lærermodus for egne oppgaver med krav som steg (#/pls/lag), og deling av oppgaver og program som lenke eller kode (#/pls/delt/<kode>) | ferdig |
+| PLS trinn 6: fem nye anlegg (motorstart med selvhold, trafikklys, transportbånd med teller, blandetank og stjerne–trekant) med skap, krav, løsning og GRAFCET; motor med seks klemmer og motorvern som inngang | ferdig |
 | PLS: PLS-feilsøking, fritegning og lærermodus, flere anlegg | kommer |
 | Generator | kommer |
 
@@ -71,6 +72,7 @@ js/pls-grafcet.js     GRAFCET: betingelsesparser, kjøring, oversetting til stig
 js/pls-feil.js        feilsøking i skap: skjulte feil, multimeter (spenning og motstand), diagnose, og motorstart-oppdraget
 js/pls-egen.js        egne anlegg: fritt panel, skap laget fra I/O-lista, lærermodus, krav som steg og deling (deflate + base64url i lenken)
 js/pls-anlegg.js      PLS-anleggene med tegning, krav (automatiske tester) og løsningsforslag
+js/pls-anlegg2.js     motorstart, trafikklys, transportbånd, blandetank og stjerne–trekant
 js/pls.js             PLS-sidene: oversikt, ladder-editor, symboler, tidsdiagram og kravtest
 tests/solver.test.js  tester for kretsløseren: node tests/solver.test.js
 tests/oppgaver.test.js  kjører alle regneoppgavene og utfordringene og sjekker at fasiten stemmer med løsningen: node tests/oppgaver.test.js
@@ -80,6 +82,7 @@ tests/skap.test.js      sjekker at skapkoblingen godkjenner løsningen, kjører 
 tests/grafcet.test.js   sjekker GRAFCET-parseren, at løsningene består kravene, og at oversettingen til stigediagram gjør det samme: node tests/grafcet.test.js
 tests/feil.test.js      sjekker at hver skjult feil gir et målbart avvik og riktig symptom: node tests/feil.test.js
 tests/egen.test.js      sjekker egne anlegg, krav som steg, skapet fra I/O-lista og koding/rydding av delte koder: node tests/egen.test.js
+tests/anlegg2.test.js   sjekker at typiske feil i de nye anleggene fanges av kravene og skapsjekken: node tests/anlegg2.test.js
 tests/pls.test.js       sjekker PLS-kjernen, at løsningsforslagene består kravene og at feilprogram stryker: node tests/pls.test.js
 ```
 

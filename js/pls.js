@@ -27,13 +27,7 @@
     { t: 'ctu', label: 'CTU', title: 'Teller som teller opp på hver positiv flanke' },
     { t: 'del', label: '✕ Slett', title: 'Slett et element eller en gren' }
   ];
-  const COMING = [
-    ['Motorstart med selvhold', 'Start, stopp, motorvern og driftslampe – det klassiske selvholdet i PLS.'],
-    ['Trafikklys', 'Rødt, gult og grønt i riktig rekkefølge med timere, og fotgjengerknapp.'],
-    ['Transportbånd med teller', 'Tell pakker med en fotocelle og stopp båndet når kassa er full.'],
-    ['Blandetank', 'Fyll, bland og tøm med nivåvakter, ventiler og omrører.'],
-    ['Stjerne–trekant-start', 'Tre kontaktorer, omkoblingstid og forrigling.']
-  ];
+  const COMING = [];
 
   function validProg(p) {
     return p && Array.isArray(p.networks) && Array.isArray(p.symbols) && p.networks.length > 0 && p.networks.every(n =>
@@ -544,7 +538,8 @@
       acc += Math.min(0.25, (now - last) / 1000) * tempo; last = now;
       let k = 0;
       while (acc >= P.SCAN && k < 150) {
-        const C = cpuNow(); C.scan(P.SCAN, plant.inputs());
+        const C = cpuNow(), inp = plant.inputs(), sev = wiredMode && plant.skapEv ? plant.skapEv() : null;
+        if (sev && !sev.plcOn) C.reset(); else C.scan(P.SCAN, inp);
         const out = {}; for (let b = 0; b < 8; b++) { out['Q0.' + b] = C.get('Q0.' + b); out['Q1.' + b] = C.get('Q1.' + b); }
         plant.step(P.SCAN, out); simT += P.SCAN; acc -= P.SCAN; k++;
         if (simT - lastSample >= DT - 1e-9) sample();

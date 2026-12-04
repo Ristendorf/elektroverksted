@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const EV = { el() {}, svg() {}, clear() {}, sym: { text() {} }, store: { get: (k, d) => d, set() {} } };
 const ctx = { window: { EV }, performance: { now: () => 0 }, setTimeout, clearTimeout, Proxy };
-for (const f of ['pls-kjerne.js', 'pls-skap.js', 'pls-anlegg.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
+for (const f of ['pls-kjerne.js', 'pls-skap.js', 'pls-anlegg.js', 'pls-anlegg2.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
 const P = EV.PLS, K = P.skap;
 let fail = 0;
 const sc = id => P.scenarios.find(s => s.id === id);

@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const EV = { el() {}, svg() {}, clear() {}, sym: { text() {} }, store: { get: (k, d) => d, set() {} }, rnd: { pick: a => a[0] }, num: v => String(+(+v).toPrecision(3)).replace('.', ',') };
 const ctx = { window: { EV }, performance: { now: () => 0 }, setTimeout, clearTimeout, Proxy, requestAnimationFrame() {} };
-for (const f of ['pls-kjerne.js', 'pls-skap.js', 'pls-anlegg.js', 'pls-feil.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
+for (const f of ['pls-kjerne.js', 'pls-skap.js', 'pls-anlegg.js', 'pls-anlegg2.js', 'pls-feil.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
 const P = EV.PLS, K = P.skap, F = P.feil;
 let fail = 0;
 const ok = (name, c, info) => { if (c) console.log('ok  ', name); else { fail++; console.log('FEIL:', name, info === undefined ? '' : info); } };

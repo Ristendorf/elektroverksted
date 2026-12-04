@@ -29,7 +29,8 @@
     lamp24: { w: 56, h: 56, terms: [['X1', -14, 40], ['X2', 14, 40]] },
     net3: { w: 116, h: 60, ac: true, terms: [['L1', -39, 42], ['L2', -13, 42], ['L3', 13, 42], ['PE', 39, 42]] },
     mv: { w: 118, h: 74, ac: ['1', '2', '3', '4', '5', '6'], terms: [['1', -40, -49], ['3', -16, -49], ['5', 8, -49], ['95', 40, -49], ['2', -40, 49], ['4', -16, 49], ['6', 8, 49], ['96', 40, 49]], links: (tripped) => (tripped ? [] : [['1', '2'], ['3', '4'], ['5', '6'], ['95', '96']]) },
-    motor: { w: 170, h: 90, ac: true, terms: [['U', -54, -58], ['V', -18, -58], ['W', 18, -58], ['PE', 54, -58]] }
+    motor: { w: 170, h: 90, ac: true, terms: [['U', -54, -58], ['V', -18, -58], ['W', 18, -58], ['PE', 54, -58]] },
+    motor6: { w: 240, h: 90, ac: true, terms: [['U1', -100, -58], ['V1', -72, -58], ['W1', -44, -58], ['U2', 0, -58], ['V2', 28, -58], ['W2', 56, -58], ['PE', 100, -58]] }
   };
   const split = t => { const i = t.indexOf('.'); return [t.slice(0, i), t.slice(i + 1)]; };
   function isACTerm(sk, term) {
@@ -58,7 +59,7 @@
       let ls = [];
       if (d.type === 'btn' || d.type === 'lim') ls = ty.links(!!phys[d.id]);
       else if (d.type === 'cont') ls = ty.links(!!dyn.cont[d.id]);
-      else if (d.type === 'mv') ls = ty.links(!!trip[d.id]);
+      else if (d.type === 'mv') ls = ty.links(!!(trip[d.id] || phys[d.id]));
       else if (d.type === 'photo' && dyn.photo[d.id]) ls = [['BK', 'BN']];
       else if (d.type === 'plc' && dyn.qen) ls = Q8.filter(a => q[a]).map(a => [a, '3L+']);
       if (d.defect) ls = ls.filter(([a, b]) => !defectBlocks(d.defect, a, b));
@@ -94,7 +95,20 @@
       if (distinct === 3) motor = [[0, 1, 2], [1, 2, 0], [2, 0, 1]].some(e => e.every((v, i) => v === ph[i])) ? 1 : -1;
       else if (distinct === 2) twoPh = true;
     }
-    return { fault, plcOn, qen, inputs, coil, lamps, photo, motor, twoPh, f, p, n };
+    let motorMode = null;
+    const M6 = byType(sk, 'motor6')[0];
+    if (M6 && N && !fault) {
+      const phOf = k => { const i = L.slice(0, 3).indexOf(f(M6.id + '.' + k)); return i < 0 ? null : i; };
+      const W = [['U1', 'U2'], ['V1', 'V2'], ['W1', 'W2']].filter(([a]) => M6.defect !== a[0] + '-open');
+      const one = ['U1', 'V1', 'W1'].map(phOf), two = ['U2', 'V2', 'W2'].map(phOf);
+      const parity = ph => ([[0, 1, 2], [1, 2, 0], [2, 0, 1]].some(e => e.every((v, i) => v === ph[i])) ? 1 : -1);
+      const energized = W.filter(([a, b]) => phOf(a) != null || phOf(b) != null);
+      const starPt = f(M6.id + '.U2') === f(M6.id + '.V2') && f(M6.id + '.V2') === f(M6.id + '.W2') && two[0] == null;
+      if (W.length === 3 && new Set(one).size === 3 && !one.includes(null) && starPt) { motor = parity(one); motorMode = 'Y'; }
+      else if (W.length === 3 && !one.includes(null) && !two.includes(null) && one.every((v, i) => v !== two[i]) && new Set(one).size === 3 && new Set(two).size === 3) { motor = parity(one); motorMode = 'D'; }
+      else if (energized.length) twoPh = W.some(([a, b]) => phOf(a) != null && phOf(b) != null && phOf(a) !== phOf(b)) || (starPt && new Set(one.filter(x => x != null)).size >= 2);
+    }
+    return { fault, plcOn, qen, inputs, coil, lamps, photo, motor, motorMode, twoPh, f, p, n };
   }
   /** Regner ut hele skapet. st = {cont, photo, qen, trip, force}. commit=true lagrer ny tilstand i st. */
   function evalSkap(sk, wires, phys, q, st, commit) {
@@ -163,7 +177,7 @@
         const moved = I8.filter(a => a !== s.addr && r0.inputs[a] !== r1.inputs[a]);
         const want0 = !!s.nc;
         const d = sk.devices.find(x => x.id === s.dev);
-        if (v0 === want0 && v1 === !want0 && !moved.length) ok(d.name + ' → ' + s.addr + (d.type === 'photo' ? '' : s.nc ? ' med NC-kontakt (11–12)' : ' med NO-kontakt (13–14)') + '.');
+        if (v0 === want0 && v1 === !want0 && !moved.length) ok(d.name + ' → ' + s.addr + (d.type === 'photo' ? '' : d.type === 'mv' ? ' med hjelpekontakten 95–96' : s.nc ? ' med NC-kontakt (11–12)' : ' med NO-kontakt (13–14)') + '.');
         else if (v0 !== v1 && v0 === !want0) bad(d.name + ' er koblet med ' + (s.nc ? 'NO-kontakten (13–14), men skal ha NC (11–12). ' + (s.why || 'Med NC stopper anlegget også hvis ledningen ryker.') : 'NC-kontakten (11–12), men skal ha NO (13–14).'));
         else if (v0 === v1 && moved.length) bad(d.name + ' er koblet til ' + moved.join(', ') + ', men skal til ' + s.addr + '.');
         else if (v0 === v1) bad(s.addr + ' reagerer ikke på ' + d.name + '.' + (d.type === 'photo' ? ' Fotocella trenger +24 V på BN, 0 V på BU, og signalet kommer på BK.' : ' Sjekk at kontakten får +24 V og går videre til ' + s.addr + '.'));
@@ -188,9 +202,21 @@
       });
     }
     if (ac) {
-      const M = byType(sk, 'motor')[0].id, N = byType(sk, 'net3')[0].id;
+      const M = (byType(sk, 'motor')[0] || byType(sk, 'motor6')[0]).id, N = byType(sk, 'net3')[0].id;
       const r = run(); if (r.motor || r.twoPh) bad('Motoren får spenning uten at noen kontaktor har trukket.');
-      Object.keys(sk.motorDir).forEach(k => {
+      (sk.motorChecks || []).forEach(mc => {
+        const force = Object.fromEntries(mc.force.map(k => [k, true])), names = mc.force.map(dn).join(' og ');
+        const rr = run(rest, {}, { force });
+        if (rr.fault) bad('Når ' + names + ' trekker: ' + rr.fault);
+        else if (rr.motor === 1 && rr.motorMode === mc.mode) ok('Når ' + names + ' trekker, går motoren riktig vei i ' + (mc.mode === 'Y' ? 'stjerne' : 'trekant') + '.');
+        else if (rr.motor === -1) bad('Når ' + names + ' trekker, går motoren feil vei. Bytt om to faser.');
+        else if (rr.motor && rr.motorMode !== mc.mode) bad('Når ' + names + ' trekker, er motoren koblet i ' + (rr.motorMode === 'Y' ? 'stjerne' : 'trekant') + ', men skal være i ' + (mc.mode === 'Y' ? 'stjerne' : 'trekant') + '.');
+        else if (rr.twoPh) bad('Når ' + names + ' trekker, får viklingene ikke tre faser riktig. Motoren brummer, og motorvernet løser ut.');
+        else bad('Når ' + names + ' trekker, får ikke motoren spenning. ' + mc.hint);
+        const rt = run(rest, {}, { force, trip: Object.fromEntries(byType(sk, 'mv').map(d => [d.id, true])) });
+        if (rr.motor && (rt.motor || rt.twoPh)) bad('Motoren får strøm forbi motorvernet Q1 når ' + names + ' trekker. Alle tre fasene skal gå gjennom Q1 før kontaktorene.');
+      });
+      Object.keys(sk.motorDir || {}).forEach(k => {
         const rr = run(rest, {}, { force: { [k]: true } }), want = sk.motorDir[k];
         if (rr.motor === want) ok('Når ' + dn(k) + ' trekker, går motoren ' + (want > 0 ? 'riktig vei (opp)' : 'motsatt vei (ned)') + '.');
         else if (rr.motor === -want) bad('Når ' + dn(k) + ' trekker, går motoren feil vei.' + (want < 0 ? ' K2 må bytte om to av fasene i forhold til K1, ellers går motoren samme vei for begge.' : ' Bytt om to faser ut fra K1.'));
@@ -276,7 +302,15 @@
       g.append(c, S('path', { d: `M${x - 15},${y - 15} L${x + 15},${y + 15} M${x + 15},${y - 15} L${x - 15},${y + 15}`, stroke: 'var(--ink)', 'stroke-width': 2 }), T(x + 30, y - 12, d.name, 'font-size:11px;font-weight:700'), T(x + 30, y + 2, d.sub || '24 V', 'font-size:9.5px;fill:var(--muted)'));
       upd = (ev) => { const on = !!ev && !!ev.lamps[d.id]; c.setAttribute('fill', on ? '#ffe680' : 'var(--surface)'); c.style.filter = on ? 'drop-shadow(0 0 8px #ffd23f)' : ''; };
     } else if (d.type === 'net3') { lab(d.name, -8); lab('fra tavla (sikret)', 7, 'font-size:9.5px;fill:var(--muted)'); }
-    else if (d.type === 'mv') { lab(d.name, -4); lab('motorvern', 10, 'font-size:9.5px;fill:var(--muted)'); }
+    else if (d.type === 'mv') {
+      lab(d.name, -4); const tl = T(x, y + 14, 'motorvern', 'font-size:9.5px;fill:var(--muted)'); g.append(tl);
+      upd = (ev, live) => { const t = live && live.phys && live.phys[d.id] ? 'UTLØST' : 'motorvern'; if (tl.textContent !== t) { tl.textContent = t; tl.setAttribute('style', t === 'UTLØST' ? 'font-size:10px;font-weight:700;fill:var(--bad)' : 'font-size:9.5px;fill:var(--muted)'); } };
+    }
+    else if (d.type === 'motor6') {
+      lab(d.name, 0, 'font-size:12px;font-weight:700'); lab('klemmebrett: U1 V1 W1 · U2 V2 W2', 16, 'font-size:9.5px;fill:var(--muted)');
+      const rot = T(x, y + 34, '', 'font-size:12px;font-weight:700;fill:var(--good)', 'middle'); g.append(rot);
+      upd = (ev) => { rot.textContent = !ev ? '' : ev.motor ? (ev.motor > 0 ? '↻ ' : '↺ feil vei, ') + (ev.motorMode === 'Y' ? 'stjerne' : 'trekant') : ev.twoPh ? '⚠ brummer' : ''; };
+    }
     else if (d.type === 'motor') {
       lab(d.name, 4, 'font-size:12px;font-weight:700');
       const rot = T(x, y + 26, '', 'font-size:12px;font-weight:700;fill:var(--good)', 'middle'); g.append(rot);
@@ -424,6 +458,7 @@
     byType(sk, 'cont').forEach(d => { if (d.defect !== 'coil-open') els.push([f(d.id + '.A1'), f(d.id + '.A2'), 560]); });
     byType(sk, 'lamp24').forEach(d => { if (d.defect !== 'open') els.push([f(d.id + '.X1'), f(d.id + '.X2'), d.ohm || 48]); });
     byType(sk, 'motor').forEach(d => ['U', 'V', 'W'].forEach(x => { if (d.defect !== x + '-open') els.push([f(d.id + '.' + x), 'star:' + d.id, 6]); }));
+    byType(sk, 'motor6').forEach(d => ['U', 'V', 'W'].forEach(x => { if (d.defect !== x + '-open') els.push([f(d.id + '.' + x + '1'), f(d.id + '.' + x + '2'), 6]); }));
     /* Nodeanalyse: 1 A inn i a, b er jord. Bare noder som henger sammen med a tas med. */
     const na = f(a), nb = f(b), seen = new Set([na]), q = [na];
     while (q.length) { const n = q.pop(); els.forEach(([x, y]) => { const o = x === n ? y : y === n ? x : null; if (o != null && !seen.has(o)) { seen.add(o); q.push(o); } }); }

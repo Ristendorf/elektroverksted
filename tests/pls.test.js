@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const EV = { el() {}, svg() {}, clear() {}, sym: { text() {} }, store: { get: (k, d) => d, set() {} } };
 const ctx = { window: { EV }, performance: { now: () => 0 }, setTimeout, clearTimeout };
-for (const f of ['pls-kjerne.js', 'pls-anlegg.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
+for (const f of ['pls-kjerne.js', 'pls-anlegg.js', 'pls-anlegg2.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), ctx);
 const P = EV.PLS, N = P.N;
 let fail = 0;
 function expect(name, cond, extra) { if (!cond) { fail++; console.log('FEIL:', name, extra ? JSON.stringify(extra, null, 1) : ''); } else console.log('ok  ', name); }
