@@ -4,6 +4,9 @@ Interaktive forklaringer, labbenk og oppgaver i elektroteknikk for teknisk fagsk
 Kapitlene følger læreboka i elektroteknikk (kapittel 1–12), med egne moduler for
 generator, elmotorer og PLS senere.
 
+Delen **Automasjon** (`#/automasjon`) er laget for automatiseringsfaget: en anleggssimulator med
+oppdrag, alle kompetansemålene for eksamen AUT2102 og AUT3103, øvingseksamen og fagprøvesimulator.
+
 ## På nett
 
 https://ristendorf.github.io/elektroverksted/ (GitHub Pages fra main-grenen; en push oppdaterer siden etter et par minutter).
@@ -43,6 +46,11 @@ Ingen pakker må installeres.
 | PLS trinn 4: feilsøking i koblingsskap (#/pls/<id>/feil) med multimeter, og motorstart på 400 V med motorvern, kontaktor og selvhold på feilsøkingssiden | ferdig |
 | PLS trinn 5: fri programmering med eget panel (#/pls/fri), lærermodus for egne oppgaver med krav som steg (#/pls/lag), og deling av oppgaver og program som lenke eller kode (#/pls/delt/<kode>) | ferdig |
 | PLS trinn 6: fem nye anlegg (motorstart med selvhold, trafikklys, transportbånd med teller, blandetank og stjerne–trekant) med skap, krav, løsning og GRAFCET; motor med seks klemmer og motorvern som inngang | ferdig |
+| Automasjon: anleggssimulator med 13 områder og 52 oppdrag (sikkerhet, instrumentering, regulering, motorer, tavle, PLS, pneumatikk, sensorer, robot, nettverk, feilsøking/Ex, fagarbeideren). Isometrisk anlegg som bygges ut, poeng, grader og prestasjoner | ferdig |
+| Automasjon: sløyfesimulator (#/automasjon/oppdrag/<id>) med prosessmodeller, 4–20 mA/NE 43, PID, direkte/omvendt virkning, FC/FO og lufttest, med automatisk vurdering av trenden | ferdig |
+| Automasjon: alle 69 kompetansemål ordrett fra Udir (AUT02-03 og AUT03-05) med kobling til oppdragene og egenvurdering (#/automasjon/maal) | ferdig |
+| Automasjon: øvingseksamen AUT2102/AUT3103 på tid med resultat per kompetansemål, og caseoppgaver med forberedelsesdel og sensorveiledning (#/automasjon/eksamen) | ferdig |
+| Automasjon: fagprøvesimulator med planlegging, gjennomføring, dokumentasjon og egenvurdering, prøvenemndas sjekkliste og muntlige spørsmål (#/automasjon/fagprove) | ferdig |
 | PLS: PLS-feilsøking, fritegning og lærermodus, flere anlegg | kommer |
 | Generator | kommer |
 
@@ -51,6 +59,7 @@ Ingen pakker må installeres.
 ```
 index.html            siden (laster skriptene i rekkefølge)
 css/style.css         utseende, lyst og mørkt tema
+css/aut.css           utseende for automasjonsdelen (navy og fiolett, lyst og mørkt)
 js/core.js            hjelpefunksjoner: DOM, tallformat (norsk), lagring, animasjon
 js/solver.js          kretsløser for likestrøm (nodespenningsanalyse)
 js/bench.js           labbenken (koblingsbrett, instrumenter, oppgaver)
@@ -74,6 +83,14 @@ js/pls-egen.js        egne anlegg: fritt panel, skap laget fra I/O-lista, lærer
 js/pls-anlegg.js      PLS-anleggene med tegning, krav (automatiske tester) og løsningsforslag
 js/pls-anlegg2.js     motorstart, trafikklys, transportbånd, blandetank og stjerne–trekant
 js/pls.js             PLS-sidene: oversikt, ladder-editor, symboler, tidsdiagram og kravtest
+js/aut-sim.js         automasjon: simuleringskjerne for reguleringssløyfer (prosessmodeller, transmitter, PID, ventil, vurdering) uten DOM
+js/aut-maal.js        automasjon: kompetansemålene ordrett fra Udir og eksamenskodene AUT2102/AUT3103
+js/aut-innhold1-3.js  automasjon: områdene og oppdragene (arbeidsordre, fagstoff og steg)
+js/aut-eksamen.js     automasjon: eksamenscaser og fagprøvecaser (laget for øving)
+js/aut-iso.js         automasjon: isometrisk SVG-tegning av anlegget
+js/aut-motor.js       automasjon: lagring, poeng, grader, prestasjoner og visning av alle stegtypene
+js/aut-sider.js       automasjon: oversikt, anlegg, områder, oppdrag, kompetansemål og fremgang
+js/aut-prove.js       automasjon: øvingseksamen og fagprøvesimulator
 tests/solver.test.js  tester for kretsløseren: node tests/solver.test.js
 tests/oppgaver.test.js  kjører alle regneoppgavene og utfordringene og sjekker at fasiten stemmer med løsningen: node tests/oppgaver.test.js
 tests/m3d.test.js       sjekker at 3D-formene er lukkede og har normalene ut: node tests/m3d.test.js
@@ -84,6 +101,8 @@ tests/feil.test.js      sjekker at hver skjult feil gir et målbart avvik og rik
 tests/egen.test.js      sjekker egne anlegg, krav som steg, skapet fra I/O-lista og koding/rydding av delte koder: node tests/egen.test.js
 tests/anlegg2.test.js   sjekker at typiske feil i de nye anleggene fanges av kravene og skapsjekken: node tests/anlegg2.test.js
 tests/pls.test.js       sjekker PLS-kjernen, at løsningsforslagene består kravene og at feilprogram stryker: node tests/pls.test.js
+tests/aut-sim.test.js   sjekker sløyfesimulatoren: skalering, virkning, stabilitet, tuning og lufttest: node tests/aut-sim.test.js
+tests/aut-innhold.test.js  sjekker alle oppdrag og caser, at sløyfeoppgavene kan løses, og at alle 69 mål er dekket: node tests/aut-innhold.test.js
 ```
 
 Et nytt kapittel lages som en ny fil i `js/kapitler/` som kaller
