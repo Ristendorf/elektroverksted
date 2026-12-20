@@ -5,7 +5,9 @@
    Lastes rett etter core.js. */
 (function (EV) {
   'use strict';
-  const ART = !!(window.claude && window.claude.use);
+  const SHIM = !!(window.claude && window.claude.shim);            // GitHub-lagring fra js/sky.js
+  const ART = !!(window.claude && window.claude.use) && !SHIM;     // ekte claude.ai-artifact
+  const SKY = ART || SHIM;
   EV.artifact = ART;
 
   /* ---------- localStorage kan mangle i en sandkasse: bruk minne i stedet ---------- */
@@ -121,7 +123,7 @@
   const lokale = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PFX)) o[k.slice(PFX.length)] = localStorage.getItem(k); } return o; };
   const synligeEndringer = new Set();
 
-  const sky = EV.sky = { status: ART ? 'kobler' : 'lokal', klar: false, lyttere: [] };
+  const sky = EV.sky = { status: SKY ? 'kobler' : 'lokal', klar: false, lyttere: [] };
   function setStatus(s) {
     sky.status = s;
     const n = document.getElementById('ev-sky');
@@ -220,7 +222,7 @@
     } catch (e) { setStatus('lokal'); }
   }
 
-  if (ART) {
+  if (SKY) {
     const orig = EV.store.set;
     EV.store.set = function (k, v) { orig.call(EV.store, k, v); if (sky.klar) planlegg(); };
     document.addEventListener('visibilitychange', async () => {
@@ -230,7 +232,7 @@
     });
     document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const nav = document.querySelector('.topnav');
-      if (nav) { const s = document.createElement('span'); s.id = 'ev-sky'; s.className = 'ev-sky'; s.hidden = true; nav.prepend(s); }
+      if (nav && ART) { const s = document.createElement('span'); s.id = 'ev-sky'; s.className = 'ev-sky'; s.hidden = true; nav.prepend(s); }
       setStatus(sky.status);
     }, 0));
     startSky();

@@ -437,6 +437,7 @@
   function formlerPage(main) {
     pageHead(main, 'Formelark', 'Formlene fra alle kapitlene. Skriv inn et ord for å filtrere, eller skriv ut arket.');
     const w = wrap(main);
+    w.append(el('p', { class: 'no-print' }, [el('a', { class: 'btn', href: '#/formelsamling' }, 'Åpne hele formelsamlingen (kap. 1–10) →')]));
     const filter = el('input', { type: 'search', class: 'search-input', placeholder: 'Filtrer, for eksempel «effekt» eller «stjerne»', oninput: apply });
     w.append(el('div', { class: 'row no-print' }, [filter, el('button', { type: 'button', class: 'btn ghost', onclick: () => window.print() }, 'Skriv ut')]));
     const blocks = [];

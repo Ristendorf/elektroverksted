@@ -11,11 +11,31 @@ oppdrag, alle kompetansemålene for eksamen AUT2102 og AUT3103, øvingseksamen o
 
 https://ristendorf.github.io/elektroverksted/ (GitHub Pages fra main-grenen; en push oppdaterer siden etter et par minutter).
 
+Nettstedet er en hub med alle appene:
+
+| Side | App |
+|---|---|
+| `index.html` | Kontrollpanelet: dagens plan, studieoversikt, frister, regninger, vaner |
+| `studie.html` | Studieappen: Elektroverkstedet, Automasjon, øvingskort og formelsamling (`#/formelsamling`) |
+| (claude.ai) | ASK Investeringsplan og Huskjøp ligger foreløpig på claude.ai, fordi koden har personlige tall og dette repoet er offentlig |
+| `studieplan.html` | Studieplan automatiker |
+| `rotasjon.html` | Rotasjonskalender 14/21 |
+
+Gamle lenker som `index.html#/automasjon` sendes videre til `studie.html`.
+
+## Skylagring
+
+Alt lagres i det private repoet `Ristendorf/studiedata` (én JSON-fil per app), via `js/sky.js`.
+Første gang på en enhet: trykk ☁-knappen øverst til høyre og lim inn en fine-grained GitHub-nøkkel
+med tilgang bare til `studiedata` (Contents: Read and write). Uten nøkkel lagres alt bare i nettleseren.
+`js/sky.js` gir appene samme databasegrensesnitt som claude.ai-artifacts (`window.claude.use('db')`),
+og `js/hub.js` bygger dagens plan og studieoversikten på forsiden.
+
 ## Starte
 
 - Dobbeltklikk **Start Elektroverkstedet.cmd**, eller
 - kjør `node server.js` og åpne http://localhost:5180, eller
-- åpne `index.html` direkte i nettleseren (virker uten server).
+- åpne `studie.html` direkte i nettleseren (virker uten server).
 
 Ingen pakker må installeres.
 
@@ -57,7 +77,11 @@ Ingen pakker må installeres.
 ## Oppbygging
 
 ```
-index.html            siden (laster skriptene i rekkefølge)
+studie.html           studieappen (laster skriptene i rekkefølge)
+index.html            kontrollpanelet (huben)
+js/sky.js             skylagring i GitHub-repoet studiedata + appmenyen
+js/hub.js             dagens plan og studieoversikt på kontrollpanelet
+js/formelsamling.js   formelsamlingen i elektroteknikk (kap. 1–10)
 css/style.css         utseende, lyst og mørkt tema
 css/aut.css           utseende for automasjonsdelen (navy og fiolett, lyst og mørkt)
 js/core.js            hjelpefunksjoner: DOM, tallformat (norsk), lagring, animasjon
@@ -106,7 +130,7 @@ tests/aut-innhold.test.js  sjekker alle oppdrag og caser, at sløyfeoppgavene ka
 ```
 
 Et nytt kapittel lages som en ny fil i `js/kapitler/` som kaller
-`EV.registerChapter('kapN', { generators, lead, question, render })`, og legges til i `index.html`.
+`EV.registerChapter('kapN', { generators, lead, question, render })`, og legges til i `studie.html`.
 
 ## Klasseprøve
 

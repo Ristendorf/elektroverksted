@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<script src="js/sky.js" data-ns="rotasjon"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotasjonskalender 14/21</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--muted:#5d6675;--acc:#0f766e;--on:#f97316;--line:#dde1e8}
+@media (prefers-color-scheme: dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceff4;--muted:#9aa3b2;--acc:#2dd4bf;--on:#fb923c;--line:#2e3542}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:.2rem 0 1rem}
+h2{font-size:1.05rem;margin:0 0 10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.grid{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--muted);gap:4px}
+input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+.status{display:flex;gap:10px;flex-wrap:wrap}
+.pill{flex:1 1 140px;border-radius:10px;padding:12px;background:var(--bg);border:1px solid var(--line)}
+.pill b{display:block;font-size:1.25rem}
+.pill span{font-size:.82rem;color:var(--muted)}
+.pill.on b{color:var(--on)}.pill.off b{color:var(--acc)}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.nav b{text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.dow{font-size:.75rem;color:var(--muted);padding:2px 0}
+.d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:.9rem;background:var(--bg)}
+.d.on{background:var(--on);color:#fff;font-weight:600}
+.d.today{outline:2px solid var(--ink);outline-offset:1px}
+.d.blank{background:none}
+.legend{display:flex;gap:14px;font-size:.82rem;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border:0}
+.hint{font-size:.82rem;color:var(--muted);margin:10px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Rotasjonskalender 14/21</h1>
+
+<div class="panel">
+  <h2>Oppsett</h2>
+  <div class="grid">
+    <label>Første dag på jobb i en rotasjon<input type="date" id="start"></label>
+    <label>Timer per arbeidsdag<input id="hrs" inputmode="decimal" placeholder="12"></label>
+    <label>Timelønn (kr)<input id="rate" inputmode="decimal"></label>
+    <label>Tillegg i snitt (% av timelønn)<input id="tillegg" inputmode="decimal" placeholder="0"></label>
+    <label>Skattetrekk (%)<input id="skatt" inputmode="decimal" placeholder="35"></label>
+    <label>Feriepengesats (%)<input id="fp" inputmode="decimal" placeholder="12"></label>
+  </div>
+  <p class="hint">Alt lagres i skyen (GitHub) og følger deg mellom enhetene. Tallene er dine egne anslag, så sjekk dem mot lønnsslippen.</p>
+</div>
+
+<div class="panel">
+  <h2>Nå</h2>
+  <div class="status" id="status"></div>
+</div>
+
+<div class="panel">
+  <div class="nav"><button onclick="mv(-1)">←</button><b id="mon"></b><button onclick="mv(1)">→</button></div>
+  <div class="cal" id="cal"></div>
+  <div class="legend"><span><i style="background:var(--on)"></i>På jobb</span><span><i style="background:var(--bg);border:1px solid var(--line)"></i>Hjemme</span></div>
+</div>
+
+<div class="panel">
+  <h2>Lønnsestimat for måneden</h2>
+  <div id="pay"></div>
+  <p class="hint">Estimatet bygger på arbeidsdager i den viste måneden × timer × timelønn med tillegg, og gir et grovt anslag. Overtid, skatteavregning og feriepenger er ikke med.</p>
+</div>
+</main>
+
+<script>
+const ON=14,CYC=35,KEY='rotasjon-v1';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const day0=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const fmt=x=>Math.round(x).toLocaleString('nb-NO');
+const nf=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return Number.isFinite(v)?v:NaN};
+let view=new Date();view.setDate(1);
+
+let sist='',startet=false;const DOC=window.claude&&window.claude.shim?window.claude.db.doc('innstillinger/rotasjon'):null;
+function save(){try{const j=JSON.stringify({start:$('start').value,hrs:$('hrs').value,rate:$('rate').value,tillegg:$('tillegg').value,skatt:$('skatt').value,fp:$('fp').value});localStorage.setItem(KEY,j);if(!startet)sist=j;else if(DOC&&j!==sist){sist=j;DOC.set(JSON.parse(j))}}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)$(k).value=s[k]}catch(e){}}
+
+function pos(dayNum){ // position in cycle 0..34, 0-13 = på
+  const s=$('start').value; if(!s)return null;
+  return (((dayNum-day0(s))%CYC)+CYC)%CYC;
+}
+function isOn(dayNum){const p=pos(dayNum);return p!==null&&p<ON}
+
+function mv(n){view.setMonth(view.getMonth()+n);render()}
+
+function render(){
+  save();
+  const now=new Date();const t0=day0(iso(now));
+  // status
+  const p=pos(t0);
+  if(p===null){$('status').innerHTML='<div class="pill"><span>Fyll inn første dag på jobb for å se status.</span></div>'}
+  else{
+    const on=p<ON;
+    const left=on?ON-p:CYC-p; // days until switch
+    const nextOn=on?left+(CYC-ON):left;
+    $('status').innerHTML=
+      `<div class="pill ${on?'on':'off'}"><b>${on?'På jobb':'Hjemme'}</b><span>${on?`Dag ${p+1} av ${ON}`:`Dag ${p-ON+1} av ${CYC-ON}`}</span></div>`+
+      `<div class="pill"><b>${left} dager</b><span>${on?'til du kommer hjem':'til du skal på jobb'}</span></div>`+
+      `<div class="pill"><b>${nextOn} dager</b><span>til neste rotasjon starter</span></div>`;
+  }
+  // calendar
+  const y=view.getFullYear(),m=view.getMonth();
+  $('mon').textContent=view.toLocaleDateString('nb-NO',{month:'long',year:'numeric'});
+  const first=new Date(y,m,1),dim=new Date(y,m+1,0).getDate();
+  const lead=(first.getDay()+6)%7;
+  let h=['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="dow">${x}</div>`).join('');
+  for(let i=0;i<lead;i++)h+='<div class="d blank"></div>';
+  let days=0;
+  for(let d=1;d<=dim;d++){
+    const n=Date.UTC(y,m,d)/864e5;const on=isOn(n);if(on)days++;
+    h+=`<div class="d${on?' on':''}${n===t0?' today':''}">${d}</div>`;
+  }
+  $('cal').innerHTML=h;
+  // pay
+  const hrs=Number.isFinite(nf('hrs'))?nf('hrs'):12,rate=nf('rate');
+  const til=Number.isFinite(nf('tillegg'))?nf('tillegg'):0,sk=Number.isFinite(nf('skatt'))?nf('skatt'):35;
+  const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  let ph=row('Arbeidsdager i måneden',pos(t0)===null?'–':days);
+  if(pos(t0)!==null&&Number.isFinite(rate)){
+    const brutto=days*hrs*rate*(1+til/100),netto=brutto*(1-sk/100);
+    ph+=row('Timer',fmt(days*hrs))+row('Brutto (anslag)',fmt(brutto)+' kr')+row('Netto etter '+sk+' % trekk',fmt(netto)+' kr');
+  }else if(pos(t0)!==null){ph+='<p class="hint">Fyll inn timelønn for å se estimat.</p>'}
+  // feriepenger opptjent i kalenderåret
+  const fp=Number.isFinite(nf('fp'))?nf('fp'):12;
+  if(pos(t0)!==null&&Number.isFinite(rate)){
+    let yd=0,ytd=0;
+    for(let mm=0;mm<12;mm++){
+      const dm=new Date(y,mm+1,0).getDate();let c=0;
+      for(let d=1;d<=dm;d++){if(isOn(Date.UTC(y,mm,d)/864e5))c++}
+      yd+=c;
+      if(mm<=m)ytd+=c;
+    }
+    const g=n=>n*hrs*rate*(1+til/100);
+    ph+='<h2 style="margin-top:16px">Feriepenger opptjent i '+y+'</h2>'+
+      row('Arbeidsdager i året',yd)+
+      row('Brutto hele året',fmt(g(yd))+' kr')+
+      row('Feriepenger ('+fp+' %) hele året',fmt(g(yd)*fp/100)+' kr')+
+      row('Opptjent til og med '+view.toLocaleDateString('nb-NO',{month:'long'}),fmt(g(ytd)*fp/100)+' kr')+
+      '<p class="hint">Feriepengene tjenes opp i '+y+' og utbetales vanligvis året etter, ofte i juni. Vanlig sats er 10,2 % (4 uker) eller 12 % (5 uker ferie), og 2,3 prosentpoeng ekstra fra fylte 60 år. Sjekk satsen i arbeidskontrakten, og sjekk om tilleggene dine gir feriepenger.</p>';
+  }
+  $('pay').innerHTML=ph;
+}
+['start','hrs','rate','tillegg','skatt','fp'].forEach(id=>$(id).addEventListener('input',render));
+load();render();startet=true;
+if(DOC)DOC.onSnapshot(d=>{const v=d&&d.exists&&d.data();if(!v)return;const j=JSON.stringify(v);if(j===sist)return;sist=j;for(const k in v)if($(k)&&$(k)!==document.activeElement)$(k).value=v[k];render()});
+</script>
+</body>
+</html>

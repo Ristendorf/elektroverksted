@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<script src="js/sky.js" data-ns="studieplan"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studieplan automatiker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a study plan you live with for 2,5 years, calm and exact
+   IDEA an engineering datasheet / project schedule from the automation world
+   PICTURE the semester timeline: fagskole, læretid and exams on one shared axis with a "nå"-marker
+   COLOUR cobalt title strip, white, black, pale cobalt zones, signal orange for exams
+   TYPE Space Grotesk + Inter
+   LAYOUT strip with title and key figures, full-width timeline, then rhythm, learning goals, deadlines */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0c0f1a,#e8ecf8);--mut:light-dark(#4d5570,#9aa3c0);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--zone:light-dark(#eef2ff,#141a33);--line:light-dark(#d5dcf2,#263055);--ex:light-dark(#e2531b,#ff7a45);--ok:light-dark(#127a4a,#43c98a);--card:light-dark(#ffffff,#0f1427)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}
+h3{font-size:18px}
+p{margin:.4em 0}
+a{color:var(--co2)}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:#1240e0;color:#fff}
+.top a{color:#fff}
+.lede{font-size:17px;max-width:62ch;margin-top:12px;color:#dfe6ff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:1px;background:rgba(255,255,255,.25);margin-top:26px;border:1px solid rgba(255,255,255,.25)}
+.kpi{background:#1240e0;padding:14px 16px}
+.kpi b{display:block;font:600 clamp(24px,3.4vw,34px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.kpi span{font-size:14px;color:#dfe6ff}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;padding:10px 14px;border-radius:6px;text-decoration:none;font-weight:500;color:var(--ink)}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--zone)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+/* timeline */
+.tl{position:relative;margin-top:18px;border:1px solid var(--line);background:var(--card)}
+.tlg{display:grid;grid-template-columns:7.5em repeat(7,minmax(0,1fr))}
+.tlg>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px;font-size:14px}
+.tlg .hd{font:600 15px "Space Grotesk",sans-serif;background:var(--zone);text-align:center}
+.tlg .hd small{display:block;font:400 13px Inter,sans-serif;color:var(--mut)}
+.tlg .lane{font-weight:600;background:var(--zone)}
+.blk{border-radius:4px;padding:6px 8px;margin-bottom:4px;line-height:1.3;font-size:13px}
+.f{background:color-mix(in srgb,var(--co2) 14%,transparent);border-left:3px solid var(--co2)}
+.c{background:color-mix(in srgb,var(--ok) 14%,transparent);border-left:3px solid var(--ok)}
+.e{background:color-mix(in srgb,var(--ex) 16%,transparent);border-left:3px solid var(--ex);font-weight:600}
+.b{border:1px dashed var(--mut);color:var(--mut)}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--ex);pointer-events:none}
+.now span{position:absolute;top:-24px;left:-14px;font:600 13px Inter;color:var(--ex);white-space:nowrap}
+.tlnote{font-size:14px;color:var(--mut);margin-top:8px}
+@media(max-width:760px){.tlg{grid-template-columns:repeat(7,minmax(0,1fr))}.tlg .lane{grid-column:1/-1;border-right:0;padding:6px 8px}.tlg .corner{display:none}.blk{font-size:13px;padding:4px 5px}.tlg>div{padding:5px 4px}}
+@media(max-width:520px){.tlwrap{overflow-x:auto}.tl{min-width:640px}}
+/* rhythm */
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.week{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}
+.week li{display:grid;grid-template-columns:3.4em 7.5em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.week .d{font:600 18px "Space Grotesk",sans-serif}
+.week .t{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}
+.week .off{color:var(--mut)}
+.tag{display:inline-block;font-size:13px;padding:1px 7px;border-radius:99px;margin-right:4px}
+.tf{background:color-mix(in srgb,var(--co2) 15%,transparent)}
+.te{background:color-mix(in srgb,var(--ex) 18%,transparent)}
+.panel{background:var(--zone);padding:18px 20px;border-radius:6px}
+.panel ul{margin:8px 0 0;padding-left:20px}
+.panel li{margin:6px 0}
+/* goals */
+.ex-head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+.meter{height:10px;background:var(--line);border-radius:99px;overflow:hidden;width:min(320px,100%)}
+.meter i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.mrow{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut);white-space:nowrap}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:16px;margin-top:18px}
+.th{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:16px 18px}
+.th header{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.th header em{font-style:normal;font-size:13px;color:var(--mut);white-space:nowrap}
+.links{font-size:13px;color:var(--mut);margin:6px 0 8px;line-height:1.5}
+.links b{color:var(--ink);font-weight:600}
+.goal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;font:inherit;font-size:15px;color:inherit;cursor:pointer;min-height:44px}
+.goal:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
+.st{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:1px}
+.goal[data-s="1"] .st{border-color:var(--ex);background:color-mix(in srgb,var(--ex) 25%,transparent)}
+.goal[data-s="2"] .st{border-color:var(--ok);background:var(--ok);color:#fff}
+.goal[data-s="2"] .gt{color:var(--mut)}
+.rep{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:4px;color:var(--mut);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:14px;height:14px;border-radius:50%;border:2px solid var(--mut);display:inline-block}
+.legend .l1{border-color:var(--ex);background:color-mix(in srgb,var(--ex) 25%,transparent)}
+.legend .l2{border-color:var(--ok);background:var(--ok)}
+.save{font-size:13px;color:var(--mut)}
+/* deadlines */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mut)}
+td.dt{white-space:nowrap;font-weight:600}
+.src{font-size:14px;color:var(--mut)}
+.src li{margin:4px 0}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-weight:500;white-space:normal}.week li{grid-template-columns:3em minmax(0,1fr)}.week li .x{grid-column:2}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+<div class="wrap">
+<h1>Studieplan automatiker 2027–2029</h1>
+<p class="lede">To eksamener før fagprøven: <b>AUT2102 (VG2) høsten 2027</b> og <b>AUT3103 (VG3) våren 2028</b>. Begge ligger i semestrene der fagskolen har Styringssystemer og Måle- og reguleringsteknikk, så du leser det samme stoffet til begge. Deretter har du et helt år i reserve før fagprøven.</p>
+<div class="kpis">
+<div class="kpi"><b id="k-next">–</b><span id="k-next-l">til neste frist</span></div>
+<div class="kpi"><b id="k-vg2">0 %</b><span>VG2-læremål sitter</span></div>
+<div class="kpi"><b id="k-vg3">0 %</b><span>VG3-læremål sitter</span></div>
+<div class="kpi"><b>≈ 11 t</b><span>studietid i en vanlig uke</span></div>
+</div>
+</div>
+</header>
+<nav class="scroll" aria-label="Seksjoner">
+<a href="#tidslinje">Tidslinje</a><a href="#uke">Ukerytme</a><a href="#vg2">VG2-læremål</a><a href="#vg3">VG3-læremål</a><a href="#frister">Frister</a><a href="#kilder">Kilder</a>
+</nav>
+
+<section class="band" id="tidslinje">
+<div class="wrap">
+<h2>Tidslinje på én akse</h2>
+<p>Fagskolen (deltid, THYF Chr. Thams), læretiden hos Cobot og eksamenene semester for semester. Den røde streken viser hvor du er i dag.</p>
+<div class="tlwrap"><div class="tl" id="tl">
+<div class="tlg">
+<div class="hd corner"></div>
+<div class="hd">H26<small>1. sem</small></div><div class="hd">V27<small>2. sem</small></div><div class="hd">H27<small>3. sem</small></div><div class="hd">V28<small>4. sem</small></div><div class="hd">H28<small>5. sem</small></div><div class="hd">V29<small>6. sem</small></div><div class="hd">H29<small>etter</small></div>
+<div class="lane">Fagskole</div>
+<div><div class="blk f">Realfag</div><div class="blk f">Kommunikasjon</div><div class="blk f">Elektriske</div><div class="blk f">Elektroniske</div></div>
+<div><div class="blk f">Realfag</div><div class="blk f">Kommunikasjon</div><div class="blk f">Elektriske</div><div class="blk f">Elektroniske</div></div>
+<div><div class="blk f">Styring</div><div class="blk f">Måle/regulering</div><div class="blk f">Elektriske</div><div class="blk f">LØM</div></div>
+<div><div class="blk f">Styring</div><div class="blk f">Måle/regulering</div><div class="blk f">Elektroniske</div><div class="blk f">LØM</div></div>
+<div><div class="blk f">Programmering</div><div class="blk f">EKOM</div><div class="blk f">Energiteknikk</div><div class="blk f">Hovedprosjekt</div></div>
+<div><div class="blk f">Programmering</div><div class="blk f">EKOM</div><div class="blk f">Energiteknikk</div><div class="blk f">Hovedprosjekt</div></div>
+<div></div>
+<div class="lane">Cobot</div>
+<div><div class="blk b">Rotasjon 14/21 til 25.1.</div></div>
+<div><div class="blk c">Lærling fra 1.2.</div><div class="blk c">Lær anleggene og verktøyene</div></div>
+<div><div class="blk c">PLS, sensorer, motorer</div></div>
+<div><div class="blk c">Regulering, sikkerhet, buss</div></div>
+<div><div class="blk c">Selvstendige oppdrag</div><div class="blk c">Hovedprosjekt hos Cobot?</div></div>
+<div><div class="blk c">Fagprøveforberedelse</div></div>
+<div><div class="blk c">Kontrakt slutt ca. 1.8.</div></div>
+<div class="lane">Eksamen</div>
+<div></div>
+<div><div class="blk b">Grunnmur VG2 i ro og mak</div></div>
+<div><div class="blk e">AUT2102 nov–des</div><div class="blk b">Meld opp innen 15.9.</div></div>
+<div><div class="blk e">AUT3103 mai–jun</div><div class="blk b">Meld opp innen 1.2.</div></div>
+<div><div class="blk b">Reserve: omtak VG2/VG3</div></div>
+<div><div class="blk b">Reserve: omtak</div></div>
+<div><div class="blk e">Fagprøve (min. 10 virkedager)</div></div>
+</div>
+<div class="now" id="now"><span>I dag</span></div>
+</div></div>
+<p class="tlnote">Fagskolens fordeling er hentet fra studieplanen for deltid (med forbehold om endringer). Eksamensperiodene og oppmeldingsfristene er de vanlige for privatister. Sjekk dem hvert år på privatistweb, eller med opplæringskontoret hvis de melder deg opp.</p>
+</div>
+</section>
+
+<section class="band" id="uke" style="background:var(--zone)">
+<div class="wrap two">
+<div>
+<h2>En vanlig uke fra 25. januar</h2>
+<p>Du jobber 07–15, så all studietid ligger på kveld og lørdag formiddag. Fredag og søndag er fri.</p>
+<ul class="week">
+<li><span class="d">Man</span><span class="t">18.00–20.30</span><span class="x"><span class="tag tf">Fagskole</span> forelesning eller oppgaver</span></li>
+<li><span class="d">Tir</span><span class="t">18.00–20.00</span><span class="x"><span class="tag tf">Fagskole</span> lesing og øving</span></li>
+<li><span class="d">Ons</span><span class="t">18.00–19.30</span><span class="x"><span class="tag te">Eksamen</span> ett læremål fra lista + 15 min Øvingsappen</span></li>
+<li><span class="d">Tor</span><span class="t">18.00–20.30</span><span class="x"><span class="tag tf">Fagskole</span> innlevering</span></li>
+<li><span class="d">Fre</span><span class="t">–</span><span class="x off">Fri</span></li>
+<li><span class="d">Lør</span><span class="t">10.00–13.00</span><span class="x"><span class="tag tf">Fagskole</span> eller <span class="tag te">Eksamen</span>: lengre økt, gamle eksamenssett</span></li>
+<li><span class="d">Søn</span><span class="t">15 min</span><span class="x off">Se over uka og velg onsdagens læremål</span></li>
+</ul>
+</div>
+<div class="panel">
+<h3>Regler som holder planen overkommelig</h3>
+<ul>
+<li><b>Les én gang, bruk tre ganger.</b> Hvert læremål viser hvilket fagskoleemne og hvilken jobb hos Cobot som dekker det. Start alltid der.</li>
+<li><b>Åtte uker før eksamen</b> blir tirsdag også en eksamenskveld. Fagskolen får mandag, torsdag og lørdag.</li>
+<li><b>Ett læremål om gangen.</b> Det er ferdig når du kan forklare det uten å se i boka og har gjort det i praksis én gang.</li>
+<li><b>Skriv logg fra jobben.</b> Det du gjør hos Cobot, teller også som dokumentasjon til fagprøven.</li>
+<li><b>Samlinger på fagskolen</b> erstatter ukas kveldsøkter. Ikke ta igjen øktene etterpå.</li>
+<li><b>Gamle eksamenssett:</b> minst to på tid før hver eksamen. Spør opplæringskontoret eller fylket om tidligere sett.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band" id="vg2">
+<div class="wrap">
+<div class="ex-head">
+<div><h2>VG2 – AUT2102 Automatisering</h2>
+<p>Tverrfaglig skriftlig eksamen, gitt sentralt, med forberedelsesdel. Bygger på læreplanen for Vg2 automatisering (AUT02-03). Mye av elenergidelen kan du fra før, og de målene er merket <span class="rep">repetisjon</span>.</p></div>
+<div><div class="mrow"><div class="meter"><i id="m-vg2" style="width:0"></i></div><span id="t-vg2">0 av 0</span></div></div>
+</div>
+<div class="legend"><span><i></i>Ikke startet</span><span><i class="l1"></i>Øver</span><span><i class="l2"></i>Sitter</span><span class="save" id="save">Trykk på et læremål for å endre status.</span></div>
+<div class="themes" id="g-vg2"></div>
+</div>
+</section>
+
+<section class="band" id="vg3" style="background:var(--zone)">
+<div class="wrap">
+<div class="ex-head">
+<div><h2>VG3 – AUT3103 Automatiseringsfaget, skriftlig</h2>
+<p>Tverrfaglig skriftlig eksamen, gitt sentralt og sensurert lokalt. Den må være bestått før fagprøven. Bygger på læreplanen AUT03-05, som har gjeldt fra 1.1.2026: Automatiseringssystemer, Mekanisk arbeid og Elenergisystemer.</p></div>
+<div><div class="mrow"><div class="meter"><i id="m-vg3" style="width:0"></i></div><span id="t-vg3">0 av 0</span></div></div>
+</div>
+<div class="themes" id="g-vg3"></div>
+</div>
+</section>
+
+<section class="band" id="frister">
+<div class="wrap">
+<h2>Frister og ting å avklare</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Når</th><th>Hva</th><th>Merknad</th></tr></thead>
+<tbody>
+<tr><td class="dt">Januar 2027</td><td>Spør opplæringskontoret hvem som melder deg opp til AUT2102 og AUT3103, og om du kan få tidligere eksamenssett</td><td>Lærlinger blir ofte meldt opp gjennom fylket. Hvis ikke, gjør du det selv på privatistweb.</td></tr>
+<tr><td class="dt">1.2.2027</td><td>Lærlingkontrakten starter</td><td>Be om en opplæringsplan som følger rekkefølgen i denne planen</td></tr>
+<tr><td class="dt">15.9.2027</td><td>Oppmeldingsfrist for høsteksamen: AUT2102</td><td>Vanlig privatistfrist. Sjekk den.</td></tr>
+<tr><td class="dt">Nov–des 2027</td><td>AUT2102</td><td>Forberedelsesdel. Sjekk lengden når eksamen kunngjøres.</td></tr>
+<tr><td class="dt">1.2.2028</td><td>Oppmeldingsfrist for våreksamen: AUT3103</td><td>Vanlig privatistfrist. Sjekk den.</td></tr>
+<tr><td class="dt">Mai–jun 2028</td><td>AUT3103</td><td>Må være bestått før oppmelding til fagprøve</td></tr>
+<tr><td class="dt">H28–V29</td><td>Reserve</td><td>Plass til omtak av én eksamen uten at fagprøven flyttes</td></tr>
+<tr><td class="dt">Juni 2029</td><td>Fagskolen ferdig (120 sp)</td><td>Hovedprosjektet kan gjerne lages sammen med Cobot</td></tr>
+<tr><td class="dt">Ca. aug 2029</td><td>Fagprøve</td><td>Minst ti virkedager. Planlegg med Cobot og prøvenemnda.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="kilder" style="background:var(--zone)">
+<div class="wrap">
+<h2>Kilder</h2>
+<ul class="src">
+<li><a href="https://www.udir.no/lk20/aut02-03/">Udir: Vg2 automatisering (AUT02-03)</a>: kompetansemål og fagkoder</li>
+<li><a href="https://www.udir.no/lk20/aut03-05/">Udir: Vg3 automatiseringsfaget (AUT03-05)</a>: kompetansemål, vurderingsordning og fagkoder (AUT3103, og AUT2102 som tilleggseksamen)</li>
+<li>THYF: studieplan for Automatisering, deltid Chr. Thams, kapittel 4.0 Studiestruktur</li>
+<li>Øving: <a href="https://ristendorf.github.io/elektroverksted/">Elektroverkstedet</a> og Øvingsappen</li>
+</ul>
+<p class="src">Læremålene står med mine egne ord, så de er lette å krysse av. Se Udir for den nøyaktige ordlyden i kompetansemålene.</p>
+</div>
+</section>
+
+<script>
+{
+const R='rep';
+const VG2=[
+{id:'a',t:'Sikkerhet og regelverk',f:'Elektriske systemer · Styringssystemer',c:'SJA før hver jobb, nødstopp på maskiner',g:[
+['a1','Jeg kan gjøre en risikovurdering (SJA) før arbeid på en maskin og velge tiltak'],
+['a2','Jeg kan forklare hovedkravene i NEK EN 60204-1: stoppkategori 0/1/2, styrespenning og merking'],
+['a3','Jeg kan arbeide etter FSE og gi livreddende førstehjelp',R]]},
+{id:'b',t:'PLS og styring',f:'Styringssystemer (3.–4. sem)',c:'Les og følg PLS-programmer på anleggene',g:[
+['b1','Jeg kan koble digitale inn- og utganger på en PLS og forklare PNP/NPN'],
+['b2','Jeg kan programmere start/stopp med selvhold, timere, tellere og en enkel sekvens'],
+['b3','Jeg kan styre en motor via kontaktor og en sylinder via magnetventil fra PLS'],
+['b4','Jeg kan funksjonsteste og dokumentere et program med I/O-liste og kommentarer']]},
+{id:'c',t:'Sensorer og signaler',f:'Elektroniske systemer',c:'Bytte og justere givere',g:[
+['c1','Jeg kan forklare induktiv, kapasitiv og optisk sensor og velge riktig type'],
+['c2','Jeg kan forklare 4–20 mA og 0–10 V og skalere et analogt signal til ingeniørverdi'],
+['c3','Jeg kan måle og feilsøke på et sensorsignal med riktig instrument']]},
+{id:'d',t:'Pneumatikk og hydraulikk',f:'Selvstudium (dekkes lite på fagskolen)',c:'Ventilterminaler og sylindre på anlegg',g:[
+['d1','Jeg kan lese og tegne pneumatiske skjema: 5/2-ventil, enkelt- og dobbeltvirkende sylinder'],
+['d2','Jeg kan forklare grunnprinsippet i hydraulikk (p = F/A) og de vanligste komponentene']]},
+{id:'e',t:'Regulering',f:'Måle- og reguleringsteknikk (3.–4. sem)',c:'Se på sløyfer i drift og trender i HMI',g:[
+['e1','Jeg kan forklare en reguleringssløyfe: settpunkt, måleverdi, avvik og pådrag'],
+['e2','Jeg kan forklare P, PI og PID og hva som skjer når forsterkningen øker'],
+['e3','Jeg kan montere og kalibrere en transmitter og forklare komponentene i sløyfa']]},
+{id:'f',t:'Robot, HMI og kommunikasjon',f:'Styringssystemer · senere EKOM',c:'Cobot-celler: undervisning av punkter, HMI-paneler',g:[
+['f1','Jeg kan programmere en enkel robotbane og forklare verktøy- og arbeidskoordinater'],
+['f2','Jeg kan lage et enkelt HMI-bilde koblet til PLS-tagger'],
+['f3','Jeg kan forklare maskin-til-maskin-kommunikasjon (f.eks. Profinet, Modbus) og grunntiltak for et sikkert nett']]},
+{id:'g',t:'Elenergi og motordrift',f:'Elektriske systemer · elektrikerfagbrevet',c:'Motorkurser og frekvensomformere',g:[
+['g1','Jeg kan velge kabel og vern og dokumentere valget med beregning',R],
+['g2','Jeg kan forklare startmetoder: direkte, stjerne/trekant, mykstarter og frekvensomformer'],
+['g3','Jeg kan koble og parametrere en frekvensomformer'],
+['g4','Jeg kan forklare UPS og tiltak mot elektrisk støy'],
+['g5','Jeg kan feilsøke systematisk i motoranlegg med riktige instrumenter',R]]},
+{id:'h',t:'Bredde og eksamensteknikk',f:'Kommunikasjon · LØM',c:'',g:[
+['h1','Jeg kan forklare energibærere og hvordan styring og regulering påvirker energibruken'],
+['h2','Jeg kan beskrive miljøbelastning og kildesortering av komponenter, og plikter og rettigheter i arbeidslivet'],
+['h3','Jeg har løst to tidligere eksamenssett på tid og brukt forberedelsesdelen etter en plan']]}
+];
+const VG3=[
+{id:'A',t:'Maskinsikkerhet, SIL og PL',f:'Styringssystemer m/faglig ledelse',c:'Sikkerhetskretser i robotceller (viktig hos Cobot)',g:[
+['A1','Jeg kan risikovurdere en maskin og velge tiltak etter maskinforskriften'],
+['A2','Jeg kan forklare PL (ISO 13849) og SIL (IEC 62061) og finne påkrevd PL med risikograf'],
+['A3','Jeg kan koble og teste en tokanals nødstoppkrets med sikkerhetsrelé og overvåket reset']]},
+{id:'B',t:'Reguleringssløyfer',f:'Måle- og reguleringsteknikk',c:'Innregulering ved oppstart av anlegg',g:[
+['B1','Jeg kan sette i drift sløyfer for trykk, nivå, temperatur, strømning og motor/servo'],
+['B2','Jeg kan tune en PID-regulator og vurdere sprangresponsen'],
+['B3','Jeg kan montere og sette i drift pådragsorganer (ventil, aktuator, posisjoner)'],
+['B4','Jeg kan vedlikeholde og dokumentere en reguleringsventil']]},
+{id:'C',t:'Måleteknikk og dokumentasjon',f:'Måle- og reguleringsteknikk',c:'Lese tegninger og flytskjema på anlegget',g:[
+['C1','Jeg kan forklare måleprinsipper for veiing, kamera, vibrasjon, gass, pH og konduktivitet'],
+['C2','Jeg har satt i drift minst ett av disse målesystemene'],
+['C3','Jeg kan tegne og lese tekniske flytskjema (P&ID) og bruke dem i arbeidet']]},
+{id:'D',t:'PLS for el, pneumatikk og hydraulikk',f:'Styringssystemer',c:'Endringer og feilretting i programmer',g:[
+['D1','Jeg kan strukturere et program med funksjonsblokker, sekvenser og alarmer'],
+['D2','Jeg kan programmere og sette i drift styring av elektrisk, pneumatisk og hydraulisk utstyr'],
+['D3','Jeg kan feilsøke systematisk og vurdere måleresultater mot forventede verdier']]},
+{id:'E',t:'Buss, kabel og nettverk',f:'Selvstudium før 5. sem (EKOM kommer etter eksamen)',c:'Feltbuss og nettverk på maskiner',g:[
+['E1','Jeg kan installere og konfigurere et bussystem med digital og analog kommunikasjon'],
+['E2','Jeg kan terminere og skjøte elektriske og optiske kabler og måle kvaliteten'],
+['E3','Jeg kan foreslå tiltak for et sikkert elektronisk kommunikasjonsnett']]},
+{id:'F',t:'HMI og robot',f:'Styringssystemer · senere Programmering',c:'Cobot-programmering og simulering',g:[
+['F1','Jeg kan programmere og brukertilpasse et HMI med alarmer og trender'],
+['F2','Jeg kan simulere, programmere og optimalisere en robot og forklare funksjonen']]},
+{id:'G',t:'Elenergi i automasjon',f:'Elektriske systemer · Energiteknikk',c:'Tavlebygging og motordrift',g:[
+['G1','Jeg kan bygge, koble til og sette i drift en tavle for et automatiseringssystem'],
+['G2','Jeg kan installere AC- og DC-motorer med frekvens- og servodrift'],
+['G3','Jeg kan finne støykilder og sette inn EMC-tiltak'],
+['G4','Jeg kan forklare kravene ved arbeid i eksplosjonsfarlige områder (Ex)'],
+['G5','Jeg kan dimensjonere kabel og vern og installere lavspenningsanlegg med jordingssystem',R]]},
+{id:'H',t:'Mekanisk arbeid',f:'Selvstudium + verksted hos Cobot',c:'Montasje, fester, pneumatikk og rør',g:[
+['H1','Jeg kan lage enkle 2D- og 3D-tegninger og vurdere materialbehov'],
+['H2','Jeg kan tilvirke og sammenføye deler etter tegning og bruke riktig tiltrekkingsmoment'],
+['H3','Jeg kan montere, vedlikeholde og teste mekanisk, pneumatisk og hydraulisk utstyr trygt']]},
+{id:'I',t:'Arbeidsliv, kvalitet og bærekraft',f:'LØM · Kommunikasjon',c:'Avvik, forbedringsforslag og logg',g:[
+['I1','Jeg kan dokumentere eget arbeid, vurdere kvaliteten og foreslå forbedringer i prosesser'],
+['I2','Jeg kan drøfte sirkulær økonomi, avfall og sletting av sensitiv informasjon'],
+['I3','Jeg kan reflektere over bedriftsdemokrati og arbeidslivskriminalitet'],
+['I4','Jeg har løst to tidligere AUT3103-sett på tid']]}
+];
+let S={};
+try{S=JSON.parse(localStorage.getItem('sp-status')||'{}')}catch(e){}
+let dbDoc=null,saving=Promise.resolve();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lbl=['','Ø','✓'];
+function theme(x){
+  const done=x.g.filter(g=>(S[g[0]]|0)===2).length;
+  return `<article class="th"><header><h3>${esc(x.t)}</h3><em>${done}/${x.g.length}</em></header>
+<p class="links"><b>Fagskole:</b> ${esc(x.f)}${x.c?`<br><b>Cobot:</b> ${esc(x.c)}`:''}</p>
+${x.g.map(g=>`<button class="goal" id="g-${g[0]}" data-id="${g[0]}" data-s="${S[g[0]]|0}"><span class="st" aria-hidden="true">${lbl[S[g[0]]|0]}</span><span class="gt">${esc(g[1])}${g[2]?' <span class="rep">repetisjon</span>':''}</span></button>`).join('')}</article>`;
+}
+function render(){
+  for(const [k,arr] of [['vg2',VG2],['vg3',VG3]]){
+    document.getElementById('g-'+k).innerHTML=arr.map(theme).join('');
+    const all=arr.flatMap(x=>x.g),n=all.filter(g=>(S[g[0]]|0)===2).length,p=Math.round(n/all.length*100);
+    document.getElementById('m-'+k).style.width=p+'%';
+    document.getElementById('t-'+k).textContent=`${n} av ${all.length} sitter`;
+    document.getElementById('k-'+k).textContent=p+' %';
+  }
+}
+function persist(){
+  try{localStorage.setItem('sp-status',JSON.stringify(S))}catch(e){}
+  const m=document.getElementById('save');
+  if(!dbDoc){m.textContent='Lagret i denne nettleseren.';return}
+  m.textContent='Lagrer …';
+  saving=saving.then(()=>dbDoc.set({s:S,oppdatert:Date.now()})).then(()=>{m.textContent='Lagret.'}).catch(()=>{m.textContent='Kunne ikke lagre i skyen, lagret i nettleseren.'});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.goal');if(!b)return;
+  const id=b.dataset.id;S[id]=((S[id]|0)+1)%3;
+  const y=window.scrollY;render();window.scrollTo(0,y);
+  document.getElementById('g-'+id)?.focus({preventScroll:true});
+  persist();
+});
+function nowMarker(){
+  const t=new Date(),start=new Date(2026,6,1),months=(t.getFullYear()-start.getFullYear())*12+t.getMonth()-start.getMonth()+t.getDate()/31;
+  const tl=document.getElementById('tl'),hd=tl.querySelectorAll('.hd');
+  const first=hd[1],last=hd[7];
+  const x0=first.offsetLeft,x1=last.offsetLeft+last.offsetWidth,f=Math.min(Math.max(months/42,0),1);
+  document.getElementById('now').style.left=(x0+(x1-x0)*f)+'px';
+}
+const ro=new ResizeObserver(nowMarker);ro.observe(document.getElementById('tl'));
+function nextDeadline(){
+  const t=new Date();t.setHours(0,0,0,0);
+  const d=[[new Date(2027,1,1),'til lærlingstart 1.2.2027'],[new Date(2027,8,15),'til oppmelding AUT2102'],[new Date(2027,10,15),'til AUT2102 (ca.)'],[new Date(2028,1,1),'til oppmelding AUT3103'],[new Date(2028,4,15),'til AUT3103 (ca.)'],[new Date(2029,7,1),'til fagprøve (ca.)']].find(x=>x[0]>=t);
+  if(!d)return;
+  const days=Math.round((d[0]-t)/864e5);
+  document.getElementById('k-next').textContent=days>60?Math.round(days/7)+' uker':days+' dager';
+  document.getElementById('k-next-l').textContent=d[1];
+}
+render();nextDeadline();
+(async()=>{
+  try{
+    const db=await window.claude?.use?.('db');if(!db)return;
+    dbDoc=db.doc('fremdrift/status');
+    const snap=await dbDoc.get();
+    const data=snap&&(typeof snap.data==='function'?snap.data():snap);
+    if(data&&data.s&&typeof data.s==='object'){
+      const clean={};for(const [k,v] of Object.entries(data.s)){const n=Number(v);if(/^[a-zA-Z]\d$/.test(k)&&n>=0&&n<=2)clean[k]=n}
+      S=Object.assign({},S,clean);render();
+    }else if(Object.keys(S).length){persist()}
+    document.getElementById('save').textContent='Fremdriften lagres på kontoen din.';
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
