@@ -214,8 +214,8 @@
     const msg = el('p', { class: 'small' });
     w.append(el('div', { class: 'row' }, [
       el('button', { type: 'button', class: 'btn', onclick: () => { ta.value = exportCode(); ta.select(); copy(ta.value).then(ok => { msg.textContent = ok ? 'Eksportkoden er kopiert. Lim den inn på den andre maskinen.' : 'Kopier koden i feltet.'; }); } }, 'Eksporter (kopier kode)'),
-      el('button', { type: 'button', class: 'btn ghost', onclick: () => { try { importCode(ta.value); msg.textContent = 'Resultatene er hentet inn.'; setTimeout(() => location.reload(), 600); } catch (e) { msg.textContent = 'Koden kunne ikke leses: ' + e.message; } } }, 'Importer'),
-      el('button', { type: 'button', class: 'btn ghost danger', onclick: () => { if (confirm('Slette alle resultater, prøver og repetisjonslista i denne nettleseren? Det kan ikke angres.')) { resetProgress(); location.reload(); } } }, 'Nullstill')
+      el('button', { type: 'button', class: 'btn ghost', onclick: () => { try { importCode(ta.value); msg.textContent = 'Resultatene er hentet inn.'; setTimeout(() => EV.reload(), 600); } catch (e) { msg.textContent = 'Koden kunne ikke leses: ' + e.message; } } }, 'Importer'),
+      el('button', { type: 'button', class: 'btn ghost danger', onclick: () => { if (confirm('Slette alle resultater, prøver og repetisjonslista i denne nettleseren? Det kan ikke angres.')) { resetProgress(); EV.reload(); } } }, 'Nullstill')
     ]), ta, msg);
   }
   const PROGRESS_KEYS = k => /^ev:(quiz:|review|proveLog|challenges|feilsok|kobling|pls|skap|grafcet|aut)/.test(k);
@@ -384,7 +384,7 @@
       result.append(el('div', { class: 'prove-result' }, [
         el('div', { class: 'big', text: `${right} av ${tasks.length} riktige (${p} %)` }),
         el('p', { text: p >= 90 ? 'Meget bra! Du har god kontroll på dette stoffet.' : p >= 70 ? 'Bra! Se på løsningene for oppgavene du bommet på.' : p >= 40 ? 'Du er på vei. Oppgavetypene du bommet på, ligger nå i repetisjonen.' : 'Her er det mye å hente. Les kapitlene på nytt og bruk repetisjonen.' }),
-        el('div', { class: 'row' }, [el('a', { class: 'btn', href: '#/repetisjon' }, 'Repeter feilene'), el('button', { type: 'button', class: 'btn ghost', onclick: () => location.reload() }, 'Ta samme prøve igjen'), el('a', { class: 'btn ghost', href: '#/prove' }, 'Ny prøve')])
+        el('div', { class: 'row' }, [el('a', { class: 'btn', href: '#/repetisjon' }, 'Repeter feilene'), el('button', { type: 'button', class: 'btn ghost', onclick: () => EV.reload() }, 'Ta samme prøve igjen'), el('a', { class: 'btn ghost', href: '#/prove' }, 'Ny prøve')])
       ]));
       result.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }

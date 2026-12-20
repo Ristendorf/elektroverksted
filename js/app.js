@@ -21,7 +21,8 @@
     { nr: '+', id: 'generator', title: 'Generatoren', blurb: 'Polpar, turtall og frekvens. Regulering under last.' },
     { nr: '+', id: 'virker', title: 'Slik virker det', blurb: '3D-modeller av motor, spole, kontaktor, automatsikring, transformator og jordfeilbryter. Se inni og ta dem fra hverandre.', href: '#/virker' },
     { nr: '+', id: 'pls', title: 'PLS', blurb: 'Programmer i stigediagram og se anlegget gå: garasjeport, lys og mer, med automatiske kravtester.', href: '#/pls' },
-    { nr: '+', id: 'automasjon', title: 'Automasjon – fagprøve og eksamen', blurb: 'Bygg ditt eget anlegg: oppdrag med PLS, regulering og sikkerhet, alle kompetansemålene for AUT2102 og AUT3103, øvingseksamen og fagprøvesimulator.', href: '#/automasjon' }
+    { nr: '+', id: 'automasjon', title: 'Automasjon – fagprøve og eksamen', blurb: 'Bygg ditt eget anlegg: oppdrag med PLS, regulering og sikkerhet, alle kompetansemålene for AUT2102 og AUT3103, øvingseksamen og fagprøvesimulator.', href: '#/automasjon' },
+    { nr: '+', id: 'fagskole', title: 'Øvingskort – Teknisk fagskole', blurb: 'Repetisjonskort, regneoppgaver og formelvalg i elektroteknikk, automasjon, matematikk og fysikk, med kalkulatorer, tabeller og din egen jukselapp.', href: '#/fagskole' }
   ];
 
   EV.chapters = PLAN.map(p => Object.assign({}, p));
@@ -50,6 +51,7 @@
         el('a', { href: '#/virker', 'data-nav': 'virker', text: 'Slik virker det' }),
         el('a', { href: '#/pls', 'data-nav': 'pls', text: 'PLS' }),
         el('a', { href: '#/automasjon', 'data-nav': 'automasjon', text: 'Automasjon' }),
+        el('a', { href: '#/fagskole', 'data-nav': 'fagskole', text: 'Øvingskort' }),
         el('a', { href: '#/oving', 'data-nav': 'oving', text: 'Øving' }),
         el('a', { href: '#/formler', 'data-nav': 'formler', text: 'Formler' }),
         el('a', { href: '#/fremgang', 'data-nav': 'fremgang', text: 'Fremgang' }),

@@ -286,10 +286,7 @@
     const t = st.get('autTekst', {});
     const linjer = ['FAGPRØVE (øving): ' + c.tittel, '', c.oppdrag, ''];
     c.faser.forEach(f => f.steg.forEach((s, i) => { if (s.type === 'tekst') { linjer.push('== ' + f.navn + ' ==', s.q, '', t['fp:' + c.id + ':' + f.id + ':' + i] || '(ikke skrevet)', ''); } }));
-    const blob = new Blob([linjer.join('\n')], { type: 'text/plain;charset=utf-8' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: 'fagprove-' + c.id + '.txt' });
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    EV.lastNed('fagprove-' + c.id + '.txt', linjer.join('\n'));
   }
 
   A.sider.fagprove = function (root, p) {
