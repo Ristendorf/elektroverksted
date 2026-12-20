@@ -38,6 +38,7 @@
   let sist = Date.now();
   const tid = () => { const n = Date.now(); sist = n > sist ? n : sist + 1; return sist; };
   function lagreCache() {
+    if (slettet) return;
     if (!ls.set(CACHEK, cache)) status('full', 'Nettleserlageret er fullt. Endringer lagres bare i GitHub.');
   }
 
@@ -150,6 +151,9 @@
     const r = await fetch('https://api.github.com/repos/' + c.repo + url, Object.assign({ cache: 'no-store' }, opt, {
       headers: Object.assign({ Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, (opt && opt.headers) || {})
     }));
+    // GitHub sender utløpstiden for nøkkelen; de fleste nettlesere får ikke lese den, så datoen kan også skrives inn i oppsettet
+    const ut = r.headers.get('github-authentication-token-expiration');
+    if (ut && c.token === cfg().token) { const d = ut.slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d !== cfg().utloper) { const n = cfg(); n.utloper = d; lagreCfg(n); } }
     return r;
   }
   async function hentFjern(c, navn) {
@@ -166,7 +170,7 @@
     return { data, sha: j.sha };
   }
 
-  let synker = false, igjen = false, timer = 0, stat = 'lokal', statTekst = '';
+  let synker = false, igjen = false, timer = 0, stat = 'lokal', statTekst = '', slettet = false;
   function planlegg(ms) { clearTimeout(timer); timer = setTimeout(synk, ms == null ? 4000 : ms); }
 
   async function synk() {
@@ -202,7 +206,7 @@
       }
     } catch (e) {
       const s = e && e.status;
-      status('feil', s === 401 ? 'GitHub-nøkkelen er ugyldig eller utløpt.' : s === 403 || s === 404 ? 'Nøkkelen har ikke tilgang til ' + c.repo + '.' : navigator.onLine === false ? 'Ingen nett. Endringene lagres når du er på nett igjen.' : 'Kunne ikke synke: ' + (e.message || e));
+      status('feil', s === 401 ? 'GitHub-nøkkelen er ugyldig eller utløpt. Lag en ny og koble til på nytt.' : s === 403 || s === 404 ? 'Nøkkelen har ikke tilgang til ' + c.repo + '.' : navigator.onLine === false ? 'Ingen nett. Endringene lagres når du er på nett igjen.' : 'Kunne ikke synke: ' + (e.message || e));
       planlegg(30000);
     }
     synker = false;
@@ -226,7 +230,18 @@
     ns: NS, db, cfg, synk: () => synk(),
     status: () => ({ s: stat, tekst: statTekst }),
     onStatus(f) { statusLyttere.add(f); f(stat, statTekst); return () => statusLyttere.delete(f); },
-    koble(token, repo) { const c = cfg(); c.token = String(token || '').trim(); if (repo) c.repo = repo; lagreCfg(c); return synk(); },
+    koble(token, repo, utloper) { const c = cfg(); c.token = String(token || '').trim(); if (repo) c.repo = repo; c.utloper = utloper || ''; lagreCfg(c); return synk(); },
+    // Dager til nøkkelen går ut (null hvis datoen ikke er kjent)
+    dagerIgjen() { const u = cfg().utloper; if (!u) return null; const [y, m, d] = u.split('-').map(Number); const n = new Date(); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5); },
+    // Fjerner nøkkelen og alle lokale kopier på denne enheten. Dataene i GitHub blir liggende.
+    async slettEnhet(tving) {
+      if (cfg().token && !tving) { await synk(); if (cache.skitten) return 'usynket'; }
+      clearTimeout(timer); slettet = true;
+      try { localStorage.clear(); } catch (e) { /* ignorer */ }
+      try { sessionStorage.clear(); } catch (e) { /* ignorer */ }
+      try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* ignorer */ }
+      return '';
+    },
     async test(token, repo) {
       const c = Object.assign(cfg(), { token: String(token || '').trim(), repo: repo || cfg().repo });
       const r = await gh(c, '');
@@ -274,7 +289,7 @@
 
   /* ---------- Appmeny øverst på hver side ---------- */
   const APPER = [
-    ['index.html', 'Kontrollpanel'], ['studie.html', 'Studier'], ['https://claude.ai/artifact/9zb7zwyyqTRoE8XLcMuSKb', 'ASK ↗'], ['https://claude.ai/artifact/VcMhEAMVF8YH8FNxaP3qUP', 'Huskjøp ↗'],
+    ['index.html', 'Kontrollpanel'], ['studie.html', 'Studier'], ['ask.html', 'ASK'], ['huskjop.html', 'Huskjøp'],
     ['studieplan.html', 'Studieplan'], ['rotasjon.html', 'Rotasjon']
   ];
   function meny() {
@@ -299,7 +314,7 @@
       .box label{font-size:13px;color:#555}
       .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
       .box button{background:#1f5eff;color:#fff;padding:10px 14px;font-weight:600}
-      .box button.ghost{background:#eef0f3;color:#17191c}
+      .box button.ghost{background:#eef0f3;color:#17191c} .box button.fare{color:#a3241b}
       .msg{min-height:1.4em;font-size:14px;color:#a3241b} .ok{color:#1a7a43}
       .box a{color:#1f5eff;padding:0}
       code{background:#f1f2f4;padding:1px 4px;border-radius:4px}
@@ -309,6 +324,8 @@
       st.className = s === 'feil' ? 'feil' : s === 'lokal' ? 'lokal' : '';
       st.textContent = { ok: '☁ Synket', synker: '☁ Synker…', feil: '⚠ Ikke synket', lokal: '☁ Koble til GitHub', full: '⚠ Lager fullt' }[s] || '☁';
       st.title = t || '';
+      const dg = cfg().token ? sky.dagerIgjen() : null;
+      if (dg != null && dg <= 14 && s !== 'feil') { st.className = 'lokal'; st.textContent = dg < 0 ? '⚠ Nøkkelen er utløpt' : '⚠ Nøkkel går ut om ' + dg + ' d'; st.title = 'Lag en ny nøkkel og lim den inn her.'; }
     });
     st.onclick = () => oppsett(rot);
     document.body.prepend(host);
@@ -324,24 +341,35 @@
       <li>Under <b>Permissions → Repository permissions</b>: sett <b>Contents</b> til <b>Read and write</b>.</li>
       <li>Trykk <b>Generate token</b>, kopier nøkkelen og lim den inn her.</li></ol>
       <label for="tok">Nøkkel (begynner med github_pat_)</label><input id="tok" type="password" autocomplete="off" spellcheck="false" value="">
+      <label for="utl">Utløpsdato for nøkkelen (står på GitHub når du lager den, så får du varsel 14 dager før)</label><input id="utl" type="date" value="${(c.utloper || '').replace(/"/g, '')}">
       <label for="rep">Repo</label><input id="rep" value="${c.repo.replace(/"/g, '')}" spellcheck="false">
-      <p class="msg" id="msg">${c.token ? 'Koblet til. Status: ' + (statTekst || stat) : ''}</p>
-      <div class="row">${c.token ? '<button type="button" class="ghost" id="ut">Koble fra denne enheten</button><button type="button" class="ghost" id="nu">Synk nå</button>' : ''}<button type="button" class="ghost" id="lukk">Lukk</button><button type="button" id="lagre">Koble til</button></div></div>`;
+      <p class="msg${c.token ? ' ok' : ''}" id="msg">${c.token ? 'Koblet til. Status: ' + (statTekst || stat) + (sky.dagerIgjen() != null ? '. Nøkkelen går ut ' + c.utloper + '.' : '') : ''}</p>
+      <div class="row">${c.token ? '<button type="button" class="ghost" id="ut">Koble fra</button><button type="button" class="ghost" id="nu">Synk nå</button>' : ''}<button type="button" class="ghost fare" id="slett">Slett alt på denne enheten</button><button type="button" class="ghost" id="lukk">Lukk</button><button type="button" id="lagre">Koble til</button></div></div>`;
     rot.appendChild(d);
     const $ = id => d.querySelector('#' + id), msg = (t, ok) => { $('msg').textContent = t; $('msg').className = 'msg' + (ok ? ' ok' : ''); };
     const lukk = () => d.remove();
     $('lukk').onclick = lukk;
     d.addEventListener('click', e => { if (e.target === d) lukk(); });
-    if ($('ut')) $('ut').onclick = () => { sky.loggUt(); msg('Koblet fra. Dataene ligger fortsatt i GitHub.', true); };
+    if ($('ut')) $('ut').onclick = () => { sky.loggUt(); msg('Koblet fra. Nøkkelen er fjernet, men en kopi av dataene ligger fortsatt i denne nettleseren. Bruk «Slett alt på denne enheten» for å fjerne den også.', true); };
+    let bekreft = false;
+    $('slett').onclick = async () => {
+      if (!bekreft) { bekreft = true; $('slett').textContent = 'Trykk igjen for å slette'; msg('Dette fjerner nøkkelen og alle data denne nettleseren har lagret for nettstedet. Det som ligger i GitHub, blir liggende.'); return; }
+      msg('Synker siste endringer…', true);
+      let r = await sky.slettEnhet(bekreft === 'tving');
+      if (r === 'usynket') { bekreft = 'tving'; $('slett').textContent = 'Slett likevel'; msg('Noen endringer er ikke lagret i GitHub ennå (' + (statTekst || 'ingen kontakt') + '). Trykk «Slett likevel» for å miste dem.'); return; }
+      msg('Alt er slettet fra denne enheten.', true);
+      setTimeout(() => { try { localStorage.clear(); } catch (e) { /* ignorer */ } location.reload(); }, 900);
+    };
     if ($('nu')) $('nu').onclick = async () => { msg('Synker…', true); await synk(); msg(stat === 'ok' ? 'Synket.' : statTekst, stat === 'ok'); };
     $('lagre').onclick = async () => {
       const tok = $('tok').value.trim(), repo = $('rep').value.trim();
+      if (!tok && cfg().token) { const n = cfg(); n.utloper = $('utl').value; lagreCfg(n); status(stat, statTekst); msg('Utløpsdatoen er lagret.', true); return; }
       if (!tok) { msg('Lim inn nøkkelen først.'); return; }
       msg('Sjekker nøkkelen…', true);
       try {
         const feil = await sky.test(tok, repo);
         if (feil) { msg(feil); return; }
-        await sky.koble(tok, repo);
+        await sky.koble(tok, repo, $('utl').value);
         msg('Koblet til! Dataene dine hentes nå.', true);
         setTimeout(() => location.reload(), 900);
       } catch (e) { msg('Fikk ikke kontakt med GitHub: ' + (e.message || e)); }

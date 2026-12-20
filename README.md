@@ -17,7 +17,7 @@ Nettstedet er en hub med alle appene:
 |---|---|
 | `index.html` | Kontrollpanelet: dagens plan, studieoversikt, frister, regninger, vaner |
 | `studie.html` | Studieappen: Elektroverkstedet, Automasjon, øvingskort og formelsamling (`#/formelsamling`) |
-| (claude.ai) | ASK Investeringsplan og Huskjøp ligger foreløpig på claude.ai, fordi koden har personlige tall og dette repoet er offentlig |
+| `ask.html`, `huskjop.html` | ASK Investeringsplan og Huskjøp: bare lastesider (`js/privat.js`). Selve appene har personlige tall og hentes fra det private repoet `studiedata/apps/` med nøkkelen på enheten |
 | `studieplan.html` | Studieplan automatiker |
 | `rotasjon.html` | Rotasjonskalender 14/21 |
 
@@ -27,7 +27,8 @@ Gamle lenker som `index.html#/automasjon` sendes videre til `studie.html`.
 
 Alt lagres i det private repoet `Ristendorf/studiedata` (én JSON-fil per app), via `js/sky.js`.
 Første gang på en enhet: trykk ☁-knappen øverst til høyre og lim inn en fine-grained GitHub-nøkkel
-med tilgang bare til `studiedata` (Contents: Read and write). Uten nøkkel lagres alt bare i nettleseren.
+med tilgang bare til `studiedata` (Contents: Read and write), og skriv inn utløpsdatoen så du får varsel 14 dager før.
+Uten nøkkel lagres alt bare i nettleseren. «Slett alt på denne enheten» i samme dialog fjerner nøkkelen og alle lokale kopier.
 `js/sky.js` gir appene samme databasegrensesnitt som claude.ai-artifacts (`window.claude.use('db')`),
 og `js/hub.js` bygger dagens plan og studieoversikten på forsiden.
 
