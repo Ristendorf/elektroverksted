@@ -140,6 +140,15 @@
     ].filter(Boolean));
   }
 
+  /* ---------- Alt på ett sted: de samme gruppene som i menyen ---------- */
+  function tegnGrupper() {
+    const box = $('hubGrupper'); if (!box) return;
+    const ut = href => (/^https:/.test(href) ? { target: '_blank', rel: 'noopener' } : {});
+    box.replaceChildren(...S.grupper.map(g => h('div', { class: 'panel hub-g' },
+      h('div', null, h('h3', null, h('a', { href: g.sider[0][0] }, g.navn)), h('p', null, g.om)),
+      h('div', { class: 'hub-gl' }, g.sider.map(([href, navn]) => h('a', Object.assign({ class: 'btn small', href }, ut(href)), navn + (/^https:/.test(href) ? ' ↗' : '')))))));
+  }
+
   let ventende = false;
   function tegn() { if (ventende) return; ventende = true; requestAnimationFrame(() => { ventende = false; tegnPlan(); tegnStudier(); }); }
 
@@ -147,7 +156,7 @@
     studie = await S.hentNs('studie');
     tegn(); autoStudietid();
   }
-  tegn(); hentStudie();
+  tegnGrupper(); tegn(); hentStudie();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hentStudie(); });
   setInterval(() => { if (document.visibilityState === 'visible') tegn(); }, 60000);
 })();

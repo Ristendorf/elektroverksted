@@ -37,6 +37,7 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
 .row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line)}
 .row:last-child{border:0}
 .hint{font-size:.82rem;color:var(--muted);margin:10px 0 0}
+.panel{scroll-margin-top:96px}
 </style>
 </head>
 <body>
@@ -44,6 +45,23 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
 <h1>Rotasjonskalender 14/21</h1>
 
 <div class="panel">
+  <h2>Nå</h2>
+  <div class="status" id="status"></div>
+</div>
+
+<div class="panel" id="kalender">
+  <div class="nav"><button onclick="mv(-1)">←</button><b id="mon"></b><button onclick="mv(1)">→</button></div>
+  <div class="cal" id="cal"></div>
+  <div class="legend"><span><i style="background:var(--on)"></i>På jobb</span><span><i style="background:var(--bg);border:1px solid var(--line)"></i>Hjemme</span></div>
+</div>
+
+<div class="panel" id="lonn">
+  <h2>Lønnsestimat for måneden</h2>
+  <div id="pay"></div>
+  <p class="hint">Estimatet bygger på arbeidsdager i den viste måneden × timer × timelønn med tillegg, og gir et grovt anslag. Overtid, skatteavregning og feriepenger er ikke med.</p>
+</div>
+
+<div class="panel" id="oppsett">
   <h2>Oppsett</h2>
   <div class="grid">
     <label>Første dag på jobb i en rotasjon<input type="date" id="start"></label>
@@ -54,23 +72,6 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
     <label>Feriepengesats (%)<input id="fp" inputmode="decimal" placeholder="12"></label>
   </div>
   <p class="hint">Alt lagres i skyen (GitHub) og følger deg mellom enhetene. Tallene er dine egne anslag, så sjekk dem mot lønnsslippen.</p>
-</div>
-
-<div class="panel">
-  <h2>Nå</h2>
-  <div class="status" id="status"></div>
-</div>
-
-<div class="panel">
-  <div class="nav"><button onclick="mv(-1)">←</button><b id="mon"></b><button onclick="mv(1)">→</button></div>
-  <div class="cal" id="cal"></div>
-  <div class="legend"><span><i style="background:var(--on)"></i>På jobb</span><span><i style="background:var(--bg);border:1px solid var(--line)"></i>Hjemme</span></div>
-</div>
-
-<div class="panel">
-  <h2>Lønnsestimat for måneden</h2>
-  <div id="pay"></div>
-  <p class="hint">Estimatet bygger på arbeidsdager i den viste måneden × timer × timelønn med tillegg, og gir et grovt anslag. Overtid, skatteavregning og feriepenger er ikke med.</p>
 </div>
 </main>
 
@@ -101,7 +102,7 @@ function render(){
   const now=new Date();const t0=day0(iso(now));
   // status
   const p=pos(t0);
-  if(p===null){$('status').innerHTML='<div class="pill"><span>Fyll inn første dag på jobb for å se status.</span></div>'}
+  if(p===null){$('status').innerHTML='<div class="pill"><span>Fyll inn første dag på jobb under Oppsett for å se status.</span></div>'}
   else{
     const on=p<ON;
     const left=on?ON-p:CYC-p; // days until switch

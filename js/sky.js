@@ -288,22 +288,72 @@
   };
 
   /* ---------- Appmeny øverst på hver side ---------- */
-  const APPER = [
-    ['index.html', 'Kontrollpanel'], ['studie.html', 'Studier'], ['ask.html', 'ASK'], ['huskjop.html', 'Huskjøp'],
-    ['studieplan.html', 'Studieplan'], ['rotasjon.html', 'Rotasjon']
+  // Hver gruppe er en hovedmeny med undermeny: [lenke, navn, valgfritt mønster for adresser (#...) som også hører til punktet].
+  // Får ASK eller Huskjøp en ny fane, legg den til her. Til det er gjort, vises appens egen fanelinje som før (se skjulEgenMeny).
+  const GRUPPER = [
+    { navn: 'Oversikt', om: 'Dagens plan, frister, regninger og vaner', sider: [
+      ['index.html#oversikt', 'I dag'], ['index.html#vaner', 'Vaner'],
+      ['https://claude.ai/artifact/TkgMEhLGdnUcUoTiGffsrG', 'Middagsplan'] ] },
+    { navn: 'Huskjøp', om: 'Boliger, økonomi, bud og oppussing', sider: [
+      ['huskjop.html#oversikt', 'Oversikt'], ['huskjop.html#boliger', 'Boliger', /^#bolig-/], ['huskjop.html#okonomi', 'Økonomi og bud'],
+      ['huskjop.html#kart', 'Kart og pendling'], ['huskjop.html#oppussing', 'Oppussing'], ['huskjop.html#salg', 'Salg av huset'],
+      ['huskjop.html#sjekklister', 'Sjekklister'], ['huskjop.html#innstillinger', 'Innstillinger'] ] },
+    { navn: 'ASK-investeringsplan', kort: 'ASK-plan', om: 'Portefølje, kjøpsplan og aksjeanalyse', sider: [
+      ['ask.html#oversikt', 'Oversikt'], ['ask.html#beholdning', 'Beholdning'], ['ask.html#watchlist', 'Watchlist'], ['ask.html#plan', 'Plan'],
+      ['ask.html#analyse', 'Aksjeanalyse'], ['ask.html#formue', 'Formue'], ['ask.html#skatt', 'Skatt'] ] },
+    { navn: 'Fagprøveøving', kort: 'Fagprøve', om: 'Fagprøve, eksamen, øvingskort og kapitler', sider: [
+      ['studie.html#/automasjon', 'Oppdrag', /^#\/automasjon(\/(anlegg|omrade|oppdrag|fremgang)|$)/], ['studie.html#/automasjon/fagprove', 'Fagprøve', /^#\/automasjon\/fagprove/],
+      ['studie.html#/automasjon/eksamen', 'Eksamen', /^#\/automasjon\/eksamen/], ['studie.html#/automasjon/maal', 'Kompetansemål', /^#\/automasjon\/maal/],
+      ['studie.html#/fagskole', 'Øvingskort', /^#\/fagskole/], ['studie.html#/', 'Kapitler', /^(#\/?|#\/kapittel.*)?$/], ['studie.html#/pls', 'PLS', /^#\/pls/],
+      ['studie.html#/formelsamling', 'Formelsamling'], ['studieplan.html', 'Studieplan', /./],
+      ['https://claude.ai/artifact/V71mn5ExRA1S385oShifDC', 'Fagprøveklar'] ] },
+    { navn: 'Rotasjon', om: 'Kalender 14/21, lønn og feriepenger', sider: [
+      ['rotasjon.html', 'Nå'], ['rotasjon.html#kalender', 'Kalender'], ['rotasjon.html#lonn', 'Lønn og feriepenger'], ['rotasjon.html#oppsett', 'Oppsett'] ] }
   ];
+  sky.grupper = GRUPPER;
+  const ekstern = h => /^https:/.test(h);
+  const lenke = (h, t, her) => `<a href="${h}"${ekstern(h) ? ' target="_blank" rel="noopener"' : ''}${her ? ' aria-current="page"' : ''}>${t}${ekstern(h) ? ' ↗' : ''}</a>`;
+  const filAv = h => h.split('#')[0];
+  function aktivSide(g, fil, hash) {
+    const mine = g.sider.filter(s => filAv(s[0]) === fil);
+    const treff = mine.find(([h, , m]) => h === fil + hash || (m && m.test(hash)));
+    // Studieappen har sider som ikke står i undermenyen; da merkes ingen. Ellers er første punkt startsiden.
+    return treff || (fil === 'studie.html' ? null : mine[0]);
+  }
+  // ASK og Huskjøp har sin egen fanelinje med de samme punktene. Skjul den bare når alle fanene finnes i undermenyen.
+  function skjulEgenMeny(g, fil) {
+    const egen = fil === 'ask.html' ? document.querySelector('nav.tabs') : fil === 'huskjop.html' ? document.getElementById('nav') : null;
+    if (!egen) return false;
+    const faner = [...egen.querySelectorAll('[data-view], a[href^="#"]')].map(n => fil + (n.dataset.view ? '#' + n.dataset.view : n.getAttribute('href')));
+    if (!faner.length || !faner.every(f => g.sider.some(s => s[0] === f))) return false;
+    egen.style.display = 'none';
+    return true;
+  }
   function meny() {
     const host = document.createElement('div');
     host.id = 'sky-meny';
     host.style.cssText = 'display:block;position:relative;z-index:40';
     const rot = host.attachShadow({ mode: 'open' });
-    const her = (location.pathname.split('/').pop() || 'index.html');
+    let her = location.pathname.split('/').pop() || 'index.html';
+    if (!/\.html$/.test(her)) her += '.html';
+    const gruppe = GRUPPER.find(g => g.sider.some(s => filAv(s[0]) === her)) || GRUPPER[0];
+    const skjult = skjulEgenMeny(gruppe, her);
+    // Menyen følger med når du ruller, unntatt der siden har en egen fast topplinje
+    if (skjult || her === 'index.html' || her === 'rotasjon.html') { host.style.position = 'sticky'; host.style.top = 'env(safe-area-inset-top,0px)'; }
     rot.innerHTML = `<style>
       :host{all:initial}
-      nav{display:flex;align-items:center;gap:2px;padding:6px 10px;background:#14171c;color:#e9ecf1;font:500 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:auto;scrollbar-width:none}
-      nav::-webkit-scrollbar{display:none}
-      a{color:#c4cad4;text-decoration:none;padding:6px 10px;border-radius:7px;white-space:nowrap}
-      a:hover{background:#262b33;color:#fff} a[aria-current]{background:#ffd23f;color:#14171c;font-weight:700}
+      .hoved{display:flex;align-items:center;gap:2px;padding:6px 10px;background:#14171c;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
+      .hoved a,.under a{color:#c4cad4;text-decoration:none;border-radius:7px;white-space:nowrap}
+      .hoved a{padding:8px 11px}
+      .hoved a:hover,.under a:hover{background:#333a45;color:#fff} .hoved a[aria-current]{background:#ffd23f;color:#14171c}
+      .under{display:flex;gap:2px;padding:4px 10px;background:#262b33;font:500 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:auto;scrollbar-width:none}
+      .under::-webkit-scrollbar{display:none}
+      .under a{padding:8px 10px;flex:none} .under a[aria-current]{color:#fff;box-shadow:inset 0 -2px #ffd23f;border-radius:0;font-weight:700}
+      a:focus-visible,button:focus-visible{outline:2px solid #ffd23f;outline-offset:-2px}
+      .kort{display:none}
+      @media(max-width:760px){.lang{display:none}.kort{display:inline}}
+      @media(max-width:560px){.hoved{flex-wrap:wrap;gap:4px 0;padding:5px 4px;font-size:13px}.hoved a{padding:9px 6px}.hoved button{padding:8px}.under{padding:3px 4px} button.stille span{display:none}}
+      @media(max-width:385px){.hoved{font-size:12px}.hoved a{padding:9px 5px}}
       .sp{flex:1}
       button{font:inherit;color:#c4cad4;background:#262b33;border:0;border-radius:7px;padding:6px 10px;cursor:pointer;white-space:nowrap}
       button.feil{background:#5c1f1b;color:#ffd5cf} button.lokal{background:#3b3416;color:#ffe9a6}
@@ -318,17 +368,32 @@
       .msg{min-height:1.4em;font-size:14px;color:#a3241b} .ok{color:#1a7a43}
       .box a{color:#1f5eff;padding:0}
       code{background:#f1f2f4;padding:1px 4px;border-radius:4px}
-    </style><nav aria-label="Apper">${APPER.map(([h, t]) => `<a href="${h}"${h === her ? ' aria-current="page"' : ''}>${t}</a>`).join('')}<span class="sp"></span><button type="button" id="st">☁</button></nav>`;
+    </style><nav class="hoved" aria-label="Hovedmeny">${GRUPPER.map(g => lenke(g.sider[0][0], g.kort ? `<span class="lang">${g.navn}</span><span class="kort">${g.kort}</span>` : g.navn, g === gruppe)).join('')}<span class="sp"></span><button type="button" id="st">☁</button></nav>
+    <nav class="under" aria-label="Undermeny for ${gruppe.navn}"></nav>`;
+    const under = rot.querySelector('.under');
+    const tegnUnder = () => {
+      const a = aktivSide(gruppe, her, location.hash);
+      under.innerHTML = gruppe.sider.map(s => lenke(s[0], s[1], s === a)).join('');
+      const n = under.querySelector('[aria-current]');
+      if (n) under.scrollLeft = n.offsetLeft - (under.clientWidth - n.offsetWidth) / 2;
+    };
+    window.addEventListener('hashchange', tegnUnder);
     const st = rot.getElementById('st');
     sky.onStatus((s, t) => {
-      st.className = s === 'feil' ? 'feil' : s === 'lokal' ? 'lokal' : '';
-      st.textContent = { ok: '☁ Synket', synker: '☁ Synker…', feil: '⚠ Ikke synket', lokal: '☁ Koble til GitHub', full: '⚠ Lager fullt' }[s] || '☁';
+      // På mobil vises bare skyen så lenge alt er i orden
+      st.className = s === 'feil' ? 'feil' : s === 'lokal' ? 'lokal' : s === 'ok' || s === 'synker' ? 'stille' : '';
+      const tekst = { ok: '☁ Synket', synker: '☁ Synker…', feil: '⚠ Ikke synket', lokal: '☁ Koble til GitHub', full: '⚠ Lager fullt' }[s] || '☁';
+      st.innerHTML = tekst.replace(/ (.*)/, '<span> $1</span>');
+      st.setAttribute('aria-label', 'Skylagring: ' + tekst.replace(/^\S+ ?/, ''));
       st.title = t || '';
       const dg = cfg().token ? sky.dagerIgjen() : null;
-      if (dg != null && dg <= 14 && s !== 'feil') { st.className = 'lokal'; st.textContent = dg < 0 ? '⚠ Nøkkelen er utløpt' : '⚠ Nøkkel går ut om ' + dg + ' d'; st.title = 'Lag en ny nøkkel og lim den inn her.'; }
+      if (dg != null && dg <= 14 && s !== 'feil') { st.className = 'lokal'; st.removeAttribute('aria-label'); st.textContent = dg < 0 ? '⚠ Nøkkelen er utløpt' : '⚠ Nøkkel går ut om ' + dg + ' d'; st.title = 'Lag en ny nøkkel og lim den inn her.'; }
     });
     st.onclick = () => oppsett(rot);
     document.body.prepend(host);
+    tegnUnder();
+    // Studieappen setter inn sin egen topplinje når siden er lastet. Hold hovedmenyen øverst.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(() => { if (document.body.firstChild !== host) { document.body.prepend(host); tegnUnder(); } }, 0));
   }
   function oppsett(rot) {
     const c = cfg();

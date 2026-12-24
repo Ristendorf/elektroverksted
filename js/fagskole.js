@@ -785,7 +785,7 @@ function formlerHtml(q){
     if(its.length) fh+=`<div class="ehead"><h3>${esc(e.navn)}</h3>${emneActs(e.id)}</div>`+its.map(r=>rowHtml(r,false)).join('');
   }));
   if(fh) h+=`<div class="card"><h2>${esc(f.navn)}</h2>${fh}</div>`;
-  if(f.id==='el') h+=`<p class="hint" style="text-align:center">Hele formelsamlingen for kapittel 1–9 finner du i <a href="https://claude.ai/artifact/F2oY6LisHsUaowCw9sYk1e" target="_blank" rel="noopener" style="color:var(--accent)">Formelsamlingen</a>.</p>`;
+  if(f.id==='el') h+=`<p class="hint" style="text-align:center">Hele formelsamlingen for kapittel 1–10 finner du i <a href="#/formelsamling" style="color:var(--accent)">Formelsamlingen</a>.</p>`;
   return h||`<div class="empty">${esc(f.tom||'Ingen formler ennå.')}</div>`;
 }
 function filterFormler(v){OP.q=v;$id('fl').innerHTML=formlerHtml(v);}

@@ -21,6 +21,9 @@ Nettstedet er en hub med alle appene:
 | `studieplan.html` | Studieplan automatiker |
 | `rotasjon.html` | Rotasjonskalender 14/21 |
 
+Alle sidene har samme meny øverst: hovedmenyene Oversikt, Huskjøp, ASK-investeringsplan, Fagprøveøving og Rotasjon,
+hver med sin undermeny. Menyen og kortene nederst på kontrollpanelet bygges av `GRUPPER` i `js/sky.js`.
+
 Gamle lenker som `index.html#/automasjon` sendes videre til `studie.html`.
 
 ## Skylagring
