@@ -1,6 +1,6 @@
 <!doctype html><html><head>
 <script>if(/^#\//.test(location.hash))location.replace("studie.html"+location.hash)</script>
-<script src="js/sky.js" data-ns="panel"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<script src="js/sky.js" data-ns="panel"></script><script src="js/rotasjon.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* Hub-tillegg (js/hub.js) */
 .hub-planbox{margin-bottom:0}
 #hubStudier{display:grid;gap:12px;margin-bottom:12px}#hubStudier .sinfo{display:grid;gap:4px}#hubStudier .sinfo .r{display:flex;justify-content:space-between;gap:10px}.hub-ned:empty{display:none}
@@ -443,32 +443,31 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
   }
 
   // ---------- rotation ----------
-  function rot(){const r=window.Sky?Sky.rotasjon(state.settings):null;return r&&{...r,cyc:r.on+r.off}}
-  function posOf(n){const r=rot();if(!r)return null;return(((n-dayNum(r.start))%r.cyc)+r.cyc)%r.cyc}
-  function isWorkDay(iso){const r=rot();if(!r)return false;return posOf(dayNum(iso))<r.on}
+  // Periodene kommer fra rotasjon.html via js/rotasjon.js, også når rotasjonen byttes på en dato
+  const rot=()=>window.Sky?Sky.rotasjon(state.settings):[];
+  const isWorkDay=iso=>Rotasjon.paaJobb(rot(),dayNum(iso));
 
   function renderRot(){
     const box=$('rotBody');box.replaceChildren();
-    const r=rot();
+    const t=dayNum(todayIso()),r=Rotasjon.status(rot(),t);
     if(!r){
       box.append(el('div','big','Ikke satt opp'),el('div','sub','Legg inn første dag i en rotasjon, så vises status og når du reiser.'));
       const b=el('a','btn primary small','Sett opp rotasjon');b.href='rotasjon.html';b.style.marginTop='8px';box.append(b);
       return;
     }
-    const t=dayNum(todayIso()),p=posOf(t),onNow=p<r.on;
-    const left=onNow?r.on-p:r.cyc-p;
-    box.append(el('div','big '+(onNow?'work':'home'),onNow?'På jobb':'Hjemme'));
-    box.append(el('div','sub',onNow?`Dag ${p+1} av ${r.on} · ${left} ${left===1?'dag':'dager'} til du kommer hjem`:`Dag ${p-r.on+1} av ${r.off} · ${left} ${left===1?'dag':'dager'} til du reiser`));
-    if(r.cyc<=70){
-      const bar=el('div','rotbar');bar.setAttribute('aria-hidden','true');bar.style.gridTemplateColumns=`repeat(${r.cyc},1fr)`;
-      for(let i=0;i<r.cyc;i++)bar.append(el('i',(i<r.on?'on':'')+(i<p?' past':'')+(i===p?' today':'')));
+    box.append(el('div','big '+(r.jobb?'work':'home'),r.jobb?'På jobb':'Hjemme'));
+    box.append(el('div','sub',`Dag ${r.dag} av ${r.av} · ${r.igjen} ${r.igjen===1?'dag':'dager'} til du ${r.jobb?'har fri':'skal på jobb'}`));
+    const lengde=r.ut-r.tur,ps=rot();
+    if(lengde<=70){
+      const bar=el('div','rotbar');bar.setAttribute('aria-hidden','true');bar.style.gridTemplateColumns=`repeat(${lengde},1fr)`;
+      for(let n=r.tur;n<r.ut;n++)bar.append(el('i',(Rotasjon.paaJobb(ps,n)?'on':'')+(n<t?' past':'')+(n===t?' today':'')));
       box.append(bar);
-      const lg=el('div','rotlegend');lg.append(el('span',null,'Utreise'),el('span',null,'Hjemreise'),el('span',null,'Neste utreise'));box.append(lg);
+      const lg=el('div','rotlegend');lg.append(el('span',null,'På jobb'),el('span',null,'Hjemme'),el('span',null,'På jobb igjen'));box.append(lg);
     }
-    const nextHome=onNow?t+(r.on-p):t+(r.cyc-p)+r.on, nextOut=t+(r.cyc-p);
+    const nextHome=r.hjem,nextOut=r.ut;
     const meta=el('div','rotmeta');meta.style.marginTop='4px';
-    const m1=el('span',null,'Hjem: ');m1.append(el('b',null,fmtDate(isoOf(fromNum(nextHome)))));
-    const m2=el('span',null,'Ut: ');m2.append(el('b',null,fmtDate(isoOf(fromNum(nextOut)))));
+    const m1=el('span',null,'Fri fra: ');m1.append(el('b',null,fmtDate(isoOf(fromNum(nextHome)))));
+    const m2=el('span',null,'På jobb fra: ');m2.append(el('b',null,fmtDate(isoOf(fromNum(nextOut)))));
     meta.append(m1,m2);box.append(meta);
   }
 
@@ -504,7 +503,7 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
       mid.append(meta);
       const right=el('div','right');
       if(!f.ferdig){const [c,t]=duePill(daysTo(f.dato));right.append(el('span','pill '+c,t));
-        if(rot()&&isWorkDay(f.dato))right.append(el('span','pill p-work','På jobb'));}
+        if(isWorkDay(f.dato))right.append(el('span','pill p-work','På jobb'));}
       const del=el('button','del','×');del.type='button';del.setAttribute('aria-label','Slett '+f.tittel);del.onclick=()=>remove('frister',f.id);
       right.append(del);
       row.append(cb,mid,right);list.append(row);
@@ -522,7 +521,7 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
     box.append(el('div','sub',f.tittel+' · '+fmtDate(f.dato)));
     const soon=open.filter(x=>daysTo(x.dato)<=7).length;
     if(soon>1)box.append(el('div','sub',`${soon} frister de neste 7 dagene`));
-    if(rot()&&isWorkDay(f.dato)){const p=el('span','pill p-work','Du er på jobb da');p.style.justifySelf='start';box.append(p)}
+    if(isWorkDay(f.dato)){const p=el('span','pill p-work','Du er på jobb da');p.style.justifySelf='start';box.append(p)}
   }
 
   // ---------- regninger ----------
