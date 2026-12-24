@@ -11,7 +11,8 @@
 
   function vis(html) {
     const skriv = () => { document.open(); document.write(html); document.close(); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', skriv); else skriv();
+    // Vent til lastesiden er helt ferdig. Skrives appen inn mens DOMContentLoaded pågår, blir siden blank ved andre besøk.
+    if (document.readyState === 'complete') skriv(); else window.addEventListener('load', () => setTimeout(skriv, 0));
   }
   function melding(tittel, tekst) {
     const ut = () => {

@@ -58,8 +58,8 @@
 
   /* ---------- Dagens plan ---------- */
   function rotasjon() {
-    const s = P.inst; if (!s || !s.rotStart) return null;
-    const on = +s.rotOn || 14, off = +s.rotOff || 21, n = ((dager(s.rotStart, iso()) % (on + off)) + on + off) % (on + off);
+    const s = S.rotasjon(P.inst); if (!s) return null;
+    const on = s.on, off = s.off, n = ((dager(s.start, iso()) % (on + off)) + on + off) % (on + off);
     return n < on ? { jobb: true, dag: n + 1, av: on, igjen: on - n } : { jobb: false, dag: n - on + 1, av: off, igjen: on + off - n };
   }
   function vanerIdag() {
@@ -140,14 +140,24 @@
     ].filter(Boolean));
   }
 
+  /* ---------- Alt på ett sted: de samme gruppene som i menyen ---------- */
+  function tegnGrupper() {
+    const box = $('hubGrupper'); if (!box) return;
+    const ut = href => (/^https:/.test(href) ? { target: '_blank', rel: 'noopener' } : {});
+    box.replaceChildren(...S.grupper.map(g => h('div', { class: 'panel hub-g' },
+      h('div', null, h('h3', null, h('a', { href: g.sider[0][0] }, g.navn)), h('p', null, g.om)),
+      h('div', { class: 'hub-gl' }, g.sider.map(([href, navn]) => h('a', Object.assign({ class: 'btn small', href }, ut(href)), navn + (/^https:/.test(href) ? ' ↗' : '')))))));
+  }
+
   let ventende = false;
   function tegn() { if (ventende) return; ventende = true; requestAnimationFrame(() => { ventende = false; tegnPlan(); tegnStudier(); }); }
 
   async function hentStudie() {
-    studie = await S.hentNs('studie');
+    [studie] = await Promise.all([S.hentNs('studie'), S.hentNs('rotasjon')]);
+    window.dispatchEvent(new Event('hub:rotasjon'));
     tegn(); autoStudietid();
   }
-  tegn(); hentStudie();
+  tegnGrupper(); tegn(); hentStudie();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hentStudie(); });
   setInterval(() => { if (document.visibilityState === 'visible') tegn(); }, 60000);
 })();

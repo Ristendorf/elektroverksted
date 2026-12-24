@@ -19,7 +19,10 @@ Nettstedet er en hub med alle appene:
 | `studie.html` | Studieappen: Elektroverkstedet, Automasjon, øvingskort og formelsamling (`#/formelsamling`) |
 | `ask.html`, `huskjop.html` | ASK Investeringsplan og Huskjøp: bare lastesider (`js/privat.js`). Selve appene har personlige tall og hentes fra det private repoet `studiedata/apps/` med nøkkelen på enheten |
 | `studieplan.html` | Studieplan automatiker |
-| `rotasjon.html` | Rotasjonskalender 14/21 |
+| `rotasjon.html` | Rotasjonskalender: velg type (14/21, 14/28 osv. eller egne dager). Kontrollpanelet bruker samme valg |
+
+Alle sidene har samme meny øverst: hovedmenyene Oversikt, Huskjøp, ASK-investeringsplan, Fagprøveøving og Rotasjon,
+hver med sin undermeny. Menyen og kortene nederst på kontrollpanelet bygges av `GRUPPER` i `js/sky.js`.
 
 Gamle lenker som `index.html#/automasjon` sendes videre til `studie.html`.
 
