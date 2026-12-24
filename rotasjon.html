@@ -4,7 +4,7 @@
 <script src="js/sky.js" data-ns="rotasjon"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rotasjonskalender 14/21</title>
+<title>Rotasjonskalender</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--muted:#5d6675;--acc:#0f766e;--on:#f97316;--line:#dde1e8}
 @media (prefers-color-scheme: dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceff4;--muted:#9aa3b2;--acc:#2dd4bf;--on:#fb923c;--line:#2e3542}}
@@ -17,7 +17,11 @@ h2{font-size:1.05rem;margin:0 0 10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:480px){.grid{grid-template-columns:1fr}}
 label{display:flex;flex-direction:column;font-size:.85rem;color:var(--muted);gap:4px}
-input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input,select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;min-height:44px}input[type=date]::-webkit-date-and-time-value{text-align:left}
+[hidden]{display:none!important}
+.feil{color:var(--on)}
+.valg{margin-bottom:14px}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
 .status{display:flex;gap:10px;flex-wrap:wrap}
 .pill{flex:1 1 140px;border-radius:10px;padding:12px;background:var(--bg);border:1px solid var(--line)}
@@ -42,11 +46,19 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
 </head>
 <body>
 <main>
-<h1>Rotasjonskalender 14/21</h1>
+<h1>Rotasjonskalender <span id="type"></span></h1>
 
 <div class="panel">
-  <h2>Nå</h2>
+  <h2>Min rotasjon</h2>
+  <div class="grid valg">
+    <label>Type (dager på jobb / hjemme)<select id="rottype"></select></label>
+    <label>Første dag på jobb i en rotasjon<input type="date" id="start"></label>
+    <label class="egen">Dager på jobb<input id="on" type="number" inputmode="numeric" min="1" max="365" step="1"></label>
+    <label class="egen">Dager hjemme<input id="off" type="number" inputmode="numeric" min="1" max="365" step="1"></label>
+  </div>
+  <p class="hint feil" id="rotfeil" role="alert" hidden>Skriv hele dager mellom 1 og 365 i begge feltene.</p>
   <div class="status" id="status"></div>
+  <p class="hint">Rotasjonen brukes også på kontrollpanelet. Den gjelder hele kalenderen, også månedene bakover.</p>
 </div>
 
 <div class="panel" id="kalender">
@@ -62,9 +74,8 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
 </div>
 
 <div class="panel" id="oppsett">
-  <h2>Oppsett</h2>
+  <h2>Satser for lønn</h2>
   <div class="grid">
-    <label>Første dag på jobb i en rotasjon<input type="date" id="start"></label>
     <label>Timer per arbeidsdag<input id="hrs" inputmode="decimal" placeholder="12"></label>
     <label>Timelønn (kr)<input id="rate" inputmode="decimal"></label>
     <label>Tillegg i snitt (% av timelønn)<input id="tillegg" inputmode="decimal" placeholder="0"></label>
@@ -76,7 +87,9 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
 </main>
 
 <script>
-const ON=14,CYC=35,KEY='rotasjon-v1';
+const KEY='rotasjon-v1',FELT=['start','on','off','hrs','rate','tillegg','skatt','fp'];
+const TYPER=['14/21','14/28','14/14','12/16','12/9','7/7','7/14','28/28','5/2'];
+let ON=14,OFF=21,CYC=35,egen=false; // siste gyldige rotasjon
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -86,10 +99,20 @@ const nf=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return Nu
 let view=new Date();view.setDate(1);
 
 let sist='',startet=false;const DOC=window.claude&&window.claude.shim?window.claude.db.doc('innstillinger/rotasjon'):null;
-function save(){try{const j=JSON.stringify({start:$('start').value,hrs:$('hrs').value,rate:$('rate').value,tillegg:$('tillegg').value,skatt:$('skatt').value,fp:$('fp').value});localStorage.setItem(KEY,j);if(!startet)sist=j;else if(DOC&&j!==sist){sist=j;DOC.set(JSON.parse(j))}}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)$(k).value=s[k]}catch(e){}}
+function save(){try{const v={};FELT.forEach(k=>v[k]=$(k).value);v.on=String(ON);v.off=String(OFF);const j=JSON.stringify(v);localStorage.setItem(KEY,j);if(!startet)sist=j;else if(DOC&&j!==sist){sist=j;DOC.set(JSON.parse(j))}}catch(e){}}
+function load(){try{fyll(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){fyll({})}}
+// Eldre lagringer mangler rotasjonstype. De gjelder 14/21.
+function fyll(v){v=Object.assign({on:'14',off:'21'},v);FELT.forEach(k=>{if(k in v&&$(k)!==document.activeElement)$(k).value=v[k]});egen=egen&&document.activeElement===$('on')||egen&&document.activeElement===$('off')||!TYPER.includes(v.on+'/'+v.off)}
+function lesRotasjon(){
+  const a=+$('on').value,b=+$('off').value,ok=n=>Number.isInteger(n)&&n>=1&&n<=365,gyldig=ok(a)&&ok(b);
+  if(gyldig){ON=a;OFF=b;CYC=a+b}
+  $('rotfeil').hidden=gyldig;
+  document.querySelectorAll('.egen').forEach(n=>n.hidden=!egen);
+  $('rottype').value=egen?'egen':ON+'/'+OFF;
+  $('type').textContent=ON+'/'+OFF;
+}
 
-function pos(dayNum){ // position in cycle 0..34, 0-13 = på
+function pos(dayNum){ // plass i syklusen, 0 til ON-1 er på jobb
   const s=$('start').value; if(!s)return null;
   return (((dayNum-day0(s))%CYC)+CYC)%CYC;
 }
@@ -98,19 +121,19 @@ function isOn(dayNum){const p=pos(dayNum);return p!==null&&p<ON}
 function mv(n){view.setMonth(view.getMonth()+n);render()}
 
 function render(){
-  save();
+  lesRotasjon();save();
   const now=new Date();const t0=day0(iso(now));
   // status
   const p=pos(t0);
-  if(p===null){$('status').innerHTML='<div class="pill"><span>Fyll inn første dag på jobb under Oppsett for å se status.</span></div>'}
+  if(p===null){$('status').innerHTML='<div class="pill"><span>Fyll inn første dag på jobb for å se status.</span></div>'}
   else{
     const on=p<ON;
     const left=on?ON-p:CYC-p; // days until switch
     const nextOn=on?left+(CYC-ON):left;
     $('status').innerHTML=
       `<div class="pill ${on?'on':'off'}"><b>${on?'På jobb':'Hjemme'}</b><span>${on?`Dag ${p+1} av ${ON}`:`Dag ${p-ON+1} av ${CYC-ON}`}</span></div>`+
-      `<div class="pill"><b>${left} dager</b><span>${on?'til du kommer hjem':'til du skal på jobb'}</span></div>`+
-      `<div class="pill"><b>${nextOn} dager</b><span>til neste rotasjon starter</span></div>`;
+      `<div class="pill"><b>${left} ${left===1?'dag':'dager'}</b><span>${on?'til du kommer hjem':'til du skal på jobb'}</span></div>`+
+      `<div class="pill"><b>${nextOn} ${nextOn===1?'dag':'dager'}</b><span>til neste rotasjon starter</span></div>`;
   }
   // calendar
   const y=view.getFullYear(),m=view.getMonth();
@@ -154,9 +177,11 @@ function render(){
   }
   $('pay').innerHTML=ph;
 }
-['start','hrs','rate','tillegg','skatt','fp'].forEach(id=>$(id).addEventListener('input',render));
+$('rottype').innerHTML=TYPER.map(t=>`<option value="${t}">${t}${t==='5/2'?' (vanlig uke)':''}</option>`).join('')+'<option value="egen">Egen rotasjon …</option>';
+$('rottype').addEventListener('change',()=>{const t=$('rottype').value;egen=t==='egen';if(!egen)[$('on').value,$('off').value]=t.split('/');else{$('on').value=ON;$('off').value=OFF}render();if(egen)$('on').focus()});
+FELT.forEach(id=>$(id).addEventListener('input',render));
 load();render();startet=true;
-if(DOC)DOC.onSnapshot(d=>{const v=d&&d.exists&&d.data();if(!v)return;const j=JSON.stringify(v);if(j===sist)return;sist=j;for(const k in v)if($(k)&&$(k)!==document.activeElement)$(k).value=v[k];render()});
+if(DOC)DOC.onSnapshot(d=>{const v=d&&d.exists&&d.data();if(!v)return;if(JSON.stringify(v)===sist)return;fyll(v);startet=false;render();startet=true/* bare vist, ikke lagret på nytt */});
 </script>
 </body>
 </html>

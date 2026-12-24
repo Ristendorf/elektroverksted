@@ -58,8 +58,8 @@
 
   /* ---------- Dagens plan ---------- */
   function rotasjon() {
-    const s = P.inst; if (!s || !s.rotStart) return null;
-    const on = +s.rotOn || 14, off = +s.rotOff || 21, n = ((dager(s.rotStart, iso()) % (on + off)) + on + off) % (on + off);
+    const s = S.rotasjon(P.inst); if (!s) return null;
+    const on = s.on, off = s.off, n = ((dager(s.start, iso()) % (on + off)) + on + off) % (on + off);
     return n < on ? { jobb: true, dag: n + 1, av: on, igjen: on - n } : { jobb: false, dag: n - on + 1, av: off, igjen: on + off - n };
   }
   function vanerIdag() {
@@ -153,7 +153,8 @@
   function tegn() { if (ventende) return; ventende = true; requestAnimationFrame(() => { ventende = false; tegnPlan(); tegnStudier(); }); }
 
   async function hentStudie() {
-    studie = await S.hentNs('studie');
+    [studie] = await Promise.all([S.hentNs('studie'), S.hentNs('rotasjon')]);
+    window.dispatchEvent(new Event('hub:rotasjon'));
     tegn(); autoStudietid();
   }
   tegnGrupper(); tegn(); hentStudie();

@@ -235,7 +235,7 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
         <a href="#vaner" id="navVaner">Vaner</a>
       </nav>
       <span class="chip num" id="week">Uke –</span>
-      <button class="btn small" type="button" id="openSettings">Rotasjon</button>
+      <a class="btn small" href="rotasjon.html">Rotasjon</a>
     </div>
   </header>
 
@@ -373,22 +373,6 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
   </div>
 </div>
 
-<dialog id="settingsDlg" aria-labelledby="sTitle">
-  <form id="settingsForm" method="dialog">
-    <h2 id="sTitle">Rotasjon</h2>
-    <label>Første dag på jobb i en rotasjon<input id="sStart" type="date" required></label>
-    <div style="display:flex;gap:8px">
-      <label style="flex:1">Dager på jobb<input id="sOn" type="number" min="1" max="60" value="14"></label>
-      <label style="flex:1">Dager hjemme<input id="sOff" type="number" min="1" max="90" value="21"></label>
-    </div>
-    <p class="small muted" style="margin:0">Velg hvilken som helst dag du reiste ut. Resten av rotasjonene regnes ut fra den.</p>
-    <div class="drow">
-      <button class="btn" type="button" id="sCancel">Avbryt</button>
-      <button class="btn primary" type="submit">Lagre</button>
-    </div>
-  </form>
-</dialog>
-
 <dialog id="habitDlg" aria-labelledby="hdTitle">
   <form id="habitForm" method="dialog">
     <h2 id="hdTitle">Ny vane</h2>
@@ -459,7 +443,7 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
   }
 
   // ---------- rotation ----------
-  function rot(){const s=state.settings;if(!s||!s.rotStart)return null;const on=+s.rotOn||14,off=+s.rotOff||21;return{start:s.rotStart,on,off,cyc:on+off}}
+  function rot(){const r=window.Sky?Sky.rotasjon(state.settings):null;return r&&{...r,cyc:r.on+r.off}}
   function posOf(n){const r=rot();if(!r)return null;return(((n-dayNum(r.start))%r.cyc)+r.cyc)%r.cyc}
   function isWorkDay(iso){const r=rot();if(!r)return false;return posOf(dayNum(iso))<r.on}
 
@@ -468,7 +452,7 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
     const r=rot();
     if(!r){
       box.append(el('div','big','Ikke satt opp'),el('div','sub','Legg inn første dag i en rotasjon, så vises status og når du reiser.'));
-      const b=el('button','btn primary small','Sett opp rotasjon');b.type='button';b.style.marginTop='8px';b.onclick=openSettings;box.append(b);
+      const b=el('a','btn primary small','Sett opp rotasjon');b.href='rotasjon.html';b.style.marginTop='8px';box.append(b);
       return;
     }
     const t=dayNum(todayIso()),p=posOf(t),onNow=p<r.on;
@@ -903,10 +887,6 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
     if(db){try{await db.collection(coll).doc(id).delete()}catch(e){showStatus(errText(e))}}
     else{state[coll]=state[coll].filter(x=>x.id!==id);lsSave();renderAll()}
   }
-  async function saveSettings(s){
-    if(db){try{await db.doc('innstillinger/main').set(s)}catch(e){showStatus(errText(e))}}
-    else{state.settings=s;lsSave();renderAll()}
-  }
   function errText(e){
     const c=e&&e.code;
     if(c==='quota_exceeded')return'Lagringen er full. Slett noen gamle frister eller oppgaver og prøv igjen.';
@@ -959,15 +939,7 @@ dialog label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
   document.querySelectorAll('#cats button').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.cat;try{localStorage.setItem('kp-filter',filter)}catch(e){}renderFrister()}));
   $('showDone').addEventListener('click',()=>{showDone=!showDone;renderFrister()});
 
-  const dlg=$('settingsDlg');
-  function openSettings(){const s=state.settings||{};$('sStart').value=s.rotStart||'';$('sOn').value=s.rotOn||14;$('sOff').value=s.rotOff||21;
-    if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')}
-  $('openSettings').addEventListener('click',openSettings);
-  $('sCancel').addEventListener('click',()=>dlg.close());
-  $('settingsForm').addEventListener('submit',e=>{e.preventDefault();
-    const st=$('sStart').value;if(!st)return;
-    const on=Math.max(1,parseInt($('sOn').value,10)||14),off=Math.max(1,parseInt($('sOff').value,10)||21);
-    saveSettings({...(state.settings||{}),rotStart:st,rotOn:on,rotOff:off});dlg.close()});
+  window.addEventListener('hub:rotasjon',renderAll); // js/hub.js har hentet rotasjonen fra skyen
 
   let lastDay=todayIso();
   setInterval(()=>{if(todayIso()!==lastDay){lastDay=todayIso();selDate=lastDay;renderAll()}},60000);

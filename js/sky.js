@@ -255,6 +255,12 @@
     loggUt() { const c = cfg(); c.token = ''; lagreCfg(c); status('lokal'); },
     // Les en annen apps data (f.eks. huben som viser studiefremgang). Bare lesing.
     les(ns) { const c = ls.get('sky:ns:' + ns, null); return (c && c.docs) || {}; },
+    // Rotasjonen velges på rotasjon.html og brukes derfra. «reserve» er den gamle innstillingen i Kontrollpanelet.
+    rotasjon(reserve) {
+      const r = sky.les('rotasjon')['innstillinger/rotasjon'], d = r && r.d;
+      if (d && d.start) return { start: d.start, on: +d.on || 14, off: +d.off || 21 };
+      return reserve && reserve.rotStart ? { start: reserve.rotStart, on: +reserve.rotOn || 14, off: +reserve.rotOff || 21 } : null;
+    },
     // Hent en annen apps fil fra GitHub og flett den inn i den lokale kopien (bare lesing)
     async hentNs(ns) {
       const lok = ls.get('sky:ns:' + ns, null) || { docs: {}, skitten: false };
@@ -307,8 +313,8 @@
       ['studie.html#/fagskole', 'Øvingskort', /^#\/fagskole/], ['studie.html#/', 'Kapitler', /^(#\/?|#\/kapittel.*)?$/], ['studie.html#/pls', 'PLS', /^#\/pls/],
       ['studie.html#/formelsamling', 'Formelsamling'], ['studieplan.html', 'Studieplan', /./],
       ['https://claude.ai/artifact/V71mn5ExRA1S385oShifDC', 'Fagprøveklar'] ] },
-    { navn: 'Rotasjon', om: 'Kalender 14/21, lønn og feriepenger', sider: [
-      ['rotasjon.html', 'Nå'], ['rotasjon.html#kalender', 'Kalender'], ['rotasjon.html#lonn', 'Lønn og feriepenger'], ['rotasjon.html#oppsett', 'Oppsett'] ] }
+    { navn: 'Rotasjon', om: 'Rotasjonstype, kalender, lønn og feriepenger', sider: [
+      ['rotasjon.html', 'Min rotasjon'], ['rotasjon.html#kalender', 'Kalender'], ['rotasjon.html#lonn', 'Lønn og feriepenger'], ['rotasjon.html#oppsett', 'Satser'] ] }
   ];
   sky.grupper = GRUPPER;
   const ekstern = h => /^https:/.test(h);
