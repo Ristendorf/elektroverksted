@@ -87,6 +87,7 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
     <label>Skattetrekk (%)<input id="skatt" inputmode="decimal" placeholder="35"></label>
     <label>Feriepengesats (%)<input id="fp" inputmode="decimal" placeholder="12"></label>
   </div>
+  <p class="hint feil" id="timefeil" role="alert" hidden></p>
   <p class="hint">Timer, timelønn og tillegg gjelder fram til første bytte. Alt lagres i skyen (GitHub) og følger deg mellom enhetene. Tallene er dine egne anslag, så sjekk dem mot lønnsslippen.</p>
 </div>
 </main>
@@ -98,6 +99,8 @@ const TYPER=['14/21','14/28','14/14','12/16','12/9','7/7','7/14','28/28','5/2'];
 const VALG=TYPER.map(t=>`<option value="${t}">${t==='5/2'?'Vanlig uke (man–fre)':t}</option>`).join('')+'<option value="egen">Egen rotasjon …</option>';
 let ON='14',OFF='21',egen=false; // siste gyldige første periode
 let bytter=[],ps=[];
+const TIMEFEIL='Skriv timer per dag, ikke per uke. 37,5 timer i uka er 7,5 timer per dag.';
+const forMangeTimer=v=>parseFloat(String(v).replace(',','.'))>24;
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -124,6 +127,7 @@ function lesRotasjon(){
   $('rotfeil').hidden=!!gyldig;
   document.querySelectorAll('.egen').forEach(n=>n.hidden=!egen);
   $('rottype').value=egen?'egen':ON+'/'+OFF;
+  $('timefeil').textContent=TIMEFEIL;$('timefeil').hidden=!forMangeTimer($('hrs').value);
   ps=R.perioder(dokument());
 }
 
@@ -148,7 +152,7 @@ function tegnBytter(){
       const e=erEgen(b),uke=!e&&b.on+'/'+b.off==='5/2';
       type.value=e?'egen':b.on+'/'+b.off;
       f.querySelectorAll('[data-egen]').forEach(n=>n.hidden=!e);f.querySelector('[data-start]').hidden=uke;
-      feil.textContent=!b.fra?'Velg datoen byttet gjelder fra.':!R.heltall(b.on)||!R.heltall(b.off)?'Skriv hele dager mellom 1 og 365.':'';feil.hidden=!feil.textContent;
+      feil.textContent=!b.fra?'Velg datoen byttet gjelder fra.':!R.heltall(b.on)||!R.heltall(b.off)?'Skriv hele dager mellom 1 og 365.':forMangeTimer(b.hrs)?TIMEFEIL:'';feil.hidden=!feil.textContent;
     };
     f.querySelectorAll('[data-k]').forEach(n=>{n.value=b[n.dataset.k];n.addEventListener('input',()=>{if(erEgen(b))b.egen=true;b[n.dataset.k]=n.value;vis();render()})});
     type.addEventListener('change',()=>{b.egen=type.value==='egen';if(!b.egen){[b.on,b.off]=type.value.split('/');if(type.value==='5/2')b.start=''}
@@ -180,9 +184,9 @@ function render(){
   // kalender og lønn: hver dag regnes med perioden som gjelder den dagen
   const y=view.getFullYear(),m=view.getMonth();
   function sum(fra,til){
-    const u={dager:0,timer:0,brutto:0,mangler:false};
+    const u={dager:0,timer:0,brutto:0,mangler:false,ugyldig:false};
     for(let n=fra;n<=til;n++){if(!R.paaJobb(ps,n))continue;const p=R.gjelder(ps,n),h=p.hrs==null?12:p.hrs;
-      u.dager++;u.timer+=h;if(p.rate==null)u.mangler=true;else u.brutto+=h*p.rate*(1+(p.tillegg||0)/100)}
+      u.dager++;u.timer+=h;if(h>24)u.ugyldig=true;if(p.rate==null)u.mangler=true;else u.brutto+=h*p.rate*(1+(p.tillegg||0)/100)}
     return u;
   }
   $('mon').textContent=view.toLocaleDateString('nb-NO',{month:'long',year:'numeric'});
@@ -199,13 +203,15 @@ function render(){
   const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
   const mnd=sum(forste,siste);
   let ph=row('Arbeidsdager i måneden',s?mnd.dager:'–');
-  if(s&&mnd.mangler)ph+='<p class="hint">Fyll inn timelønn for å se estimat.</p>';
+  if(s&&mnd.ugyldig)ph+='<p class="hint feil">'+TIMEFEIL+'</p>';
+  else if(s&&mnd.mangler)ph+='<p class="hint">Fyll inn timelønn for å se estimat.</p>';
   else if(s){
     ph+=row('Timer',mnd.timer.toLocaleString('nb-NO',{maximumFractionDigits:1}))+row('Brutto (anslag)',fmt(mnd.brutto)+' kr')+row('Netto etter '+sk+' % trekk',fmt(mnd.brutto*(1-sk/100))+' kr');
   }
   // feriepenger opptjent i kalenderåret
   const nyttaar=Date.UTC(y,0,1)/864e5,aar=sum(nyttaar,Date.UTC(y,11,31)/864e5);
-  if(s&&!aar.mangler){
+  if(s&&aar.ugyldig&&!mnd.ugyldig)ph+='<p class="hint feil">Feriepengene vises ikke for '+y+'. '+TIMEFEIL+'</p>';
+  else if(s&&!aar.ugyldig&&!aar.mangler){
     ph+='<h2 style="margin-top:16px">Feriepenger opptjent i '+y+'</h2>'+
       row('Arbeidsdager i året',aar.dager)+
       row('Brutto hele året',fmt(aar.brutto)+' kr')+
