@@ -85,6 +85,7 @@ studie.html           studieappen (laster skriptene i rekkefølge)
 index.html            kontrollpanelet (huben)
 js/sky.js             skylagring i GitHub-repoet studiedata + appmenyen
 js/hub.js             dagens plan og studieoversikt på kontrollpanelet
+js/rotasjon.js        rotasjonen: arbeidsdager, bytte på en dato og status (brukes av rotasjon.html og kontrollpanelet)
 js/formelsamling.js   formelsamlingen i elektroteknikk (kap. 1–10)
 css/style.css         utseende, lyst og mørkt tema
 css/aut.css           utseende for automasjonsdelen (navy og fiolett, lyst og mørkt)
@@ -128,6 +129,7 @@ tests/grafcet.test.js   sjekker GRAFCET-parseren, at løsningene består kravene
 tests/feil.test.js      sjekker at hver skjult feil gir et målbart avvik og riktig symptom: node tests/feil.test.js
 tests/egen.test.js      sjekker egne anlegg, krav som steg, skapet fra I/O-lista og koding/rydding av delte koder: node tests/egen.test.js
 tests/anlegg2.test.js   sjekker at typiske feil i de nye anleggene fanges av kravene og skapsjekken: node tests/anlegg2.test.js
+tests/rotasjon.test.js  sjekker rotasjonen: turer, bytte på dato og vanlig uke: node tests/rotasjon.test.js
 tests/pls.test.js       sjekker PLS-kjernen, at løsningsforslagene består kravene og at feilprogram stryker: node tests/pls.test.js
 tests/aut-sim.test.js   sjekker sløyfesimulatoren: skalering, virkning, stabilitet, tuning og lufttest: node tests/aut-sim.test.js
 tests/aut-innhold.test.js  sjekker alle oppdrag og caser, at sløyfeoppgavene kan løses, og at alle 69 mål er dekket: node tests/aut-innhold.test.js

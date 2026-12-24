@@ -22,6 +22,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;min-height:
 [hidden]{display:none!important}
 .feil{color:var(--on)}
 .valg{margin-bottom:14px}
+.bytte{border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0 0;min-width:0}.bytte legend{font-weight:600;padding:0 6px}.bytte button{margin-top:12px}
+#nyttBytte{margin-top:14px}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
 .status{display:flex;gap:10px;flex-wrap:wrap}
 .pill{flex:1 1 140px;border-radius:10px;padding:12px;background:var(--bg);border:1px solid var(--line)}
@@ -58,19 +60,22 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
   </div>
   <p class="hint feil" id="rotfeil" role="alert" hidden>Skriv hele dager mellom 1 og 365 i begge feltene.</p>
   <div class="status" id="status"></div>
-  <p class="hint">Rotasjonen brukes også på kontrollpanelet. Den gjelder hele kalenderen, også månedene bakover.</p>
+  <div id="bytter"></div>
+  <button type="button" id="nyttBytte">+ Legg til bytte fra en dato</button>
+  <p class="hint">Skal du bytte rotasjon eller jobb, legger du til et bytte. Da blir månedene før datoen stående. Kontrollpanelet følger det samme.</p>
 </div>
 
 <div class="panel" id="kalender">
   <div class="nav"><button onclick="mv(-1)">←</button><b id="mon"></b><button onclick="mv(1)">→</button></div>
   <div class="cal" id="cal"></div>
+  <p class="hint" id="byttemnd" hidden></p>
   <div class="legend"><span><i style="background:var(--on)"></i>På jobb</span><span><i style="background:var(--bg);border:1px solid var(--line)"></i>Hjemme</span></div>
 </div>
 
 <div class="panel" id="lonn">
   <h2>Lønnsestimat for måneden</h2>
   <div id="pay"></div>
-  <p class="hint">Estimatet bygger på arbeidsdager i den viste måneden × timer × timelønn med tillegg, og gir et grovt anslag. Overtid, skatteavregning og feriepenger er ikke med.</p>
+  <p class="hint">Estimatet bygger på arbeidsdager i den viste måneden × timer × timelønn med tillegg, og gir et grovt anslag. Overtid, skatteavregning, feriepenger og røde dager er ikke tatt hensyn til.</p>
 </div>
 
 <div class="panel" id="oppsett">
@@ -82,104 +87,138 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line
     <label>Skattetrekk (%)<input id="skatt" inputmode="decimal" placeholder="35"></label>
     <label>Feriepengesats (%)<input id="fp" inputmode="decimal" placeholder="12"></label>
   </div>
-  <p class="hint">Alt lagres i skyen (GitHub) og følger deg mellom enhetene. Tallene er dine egne anslag, så sjekk dem mot lønnsslippen.</p>
+  <p class="hint">Timer, timelønn og tillegg gjelder fram til første bytte. Alt lagres i skyen (GitHub) og følger deg mellom enhetene. Tallene er dine egne anslag, så sjekk dem mot lønnsslippen.</p>
 </div>
 </main>
 
+<script src="js/rotasjon.js"></script>
 <script>
-const KEY='rotasjon-v1',FELT=['start','on','off','hrs','rate','tillegg','skatt','fp'];
+const KEY='rotasjon-v1',FELT=['start','on','off','hrs','rate','tillegg','skatt','fp'],R=window.Rotasjon;
 const TYPER=['14/21','14/28','14/14','12/16','12/9','7/7','7/14','28/28','5/2'];
-let ON=14,OFF=21,CYC=35,egen=false; // siste gyldige rotasjon
+const VALG=TYPER.map(t=>`<option value="${t}">${t==='5/2'?'Vanlig uke (man–fre)':t}</option>`).join('')+'<option value="egen">Egen rotasjon …</option>';
+let ON='14',OFF='21',egen=false; // siste gyldige første periode
+let bytter=[],ps=[];
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const day0=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const fmt=x=>Math.round(x).toLocaleString('nb-NO');
 const nf=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return Number.isFinite(v)?v:NaN};
 let view=new Date();view.setDate(1);
 
 let sist='',startet=false;const DOC=window.claude&&window.claude.shim?window.claude.db.doc('innstillinger/rotasjon'):null;
-function save(){try{const v={};FELT.forEach(k=>v[k]=$(k).value);v.on=String(ON);v.off=String(OFF);const j=JSON.stringify(v);localStorage.setItem(KEY,j);if(!startet)sist=j;else if(DOC&&j!==sist){sist=j;DOC.set(JSON.parse(j))}}catch(e){}}
+function dokument(){const v={};FELT.forEach(k=>v[k]=$(k).value);v.on=ON;v.off=OFF;v.bytter=bytter.map(({egen,...b})=>b);return v}
+function save(){try{const j=JSON.stringify(dokument());localStorage.setItem(KEY,j);if(!startet)sist=j;else if(DOC&&j!==sist){sist=j;DOC.set(JSON.parse(j))}}catch(e){}}
 function load(){try{fyll(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){fyll({})}}
+const skriverI=n=>n.contains(document.activeElement)&&document.activeElement!==document.body;
 // Eldre lagringer mangler rotasjonstype. De gjelder 14/21.
-function fyll(v){v=Object.assign({on:'14',off:'21'},v);FELT.forEach(k=>{if(k in v&&$(k)!==document.activeElement)$(k).value=v[k]});egen=egen&&document.activeElement===$('on')||egen&&document.activeElement===$('off')||!TYPER.includes(v.on+'/'+v.off)}
+function fyll(v){
+  v=Object.assign({on:'14',off:'21'},v);
+  const iEgen=egen&&['on','off'].includes(document.activeElement.id);
+  FELT.forEach(k=>{if(k in v&&$(k)!==document.activeElement)$(k).value=v[k]});
+  egen=iEgen||!TYPER.includes(v.on+'/'+v.off);
+  if(!skriverI($('bytter'))){bytter=(Array.isArray(v.bytter)?v.bytter:[]).map(b=>({fra:'',on:'5',off:'2',start:'',hrs:'',rate:'',tillegg:'',...b}));tegnBytter()}
+}
 function lesRotasjon(){
-  const a=+$('on').value,b=+$('off').value,ok=n=>Number.isInteger(n)&&n>=1&&n<=365,gyldig=ok(a)&&ok(b);
-  if(gyldig){ON=a;OFF=b;CYC=a+b}
-  $('rotfeil').hidden=gyldig;
+  const gyldig=R.heltall($('on').value)&&R.heltall($('off').value);
+  if(gyldig){ON=$('on').value;OFF=$('off').value}
+  $('rotfeil').hidden=!!gyldig;
   document.querySelectorAll('.egen').forEach(n=>n.hidden=!egen);
   $('rottype').value=egen?'egen':ON+'/'+OFF;
-  $('type').textContent=ON+'/'+OFF;
+  ps=R.perioder(dokument());
 }
 
-function pos(dayNum){ // plass i syklusen, 0 til ON-1 er på jobb
-  const s=$('start').value; if(!s)return null;
-  return (((dayNum-day0(s))%CYC)+CYC)%CYC;
+/* ---------- Bytter ---------- */
+const erEgen=b=>b.egen||!TYPER.includes(b.on+'/'+b.off);
+function tegnBytter(){
+  const box=$('bytter');box.replaceChildren();
+  bytter.forEach((b,i)=>{
+    const f=document.createElement('fieldset');f.className='bytte';
+    f.innerHTML=`<legend>Bytte ${i+1}</legend><div class="grid">
+      <label>Gjelder fra og med<input type="date" data-k="fra"></label>
+      <label>Ny rotasjon<select data-type>${VALG}</select></label>
+      <label data-egen>Dager på jobb<input data-k="on" type="number" inputmode="numeric" min="1" max="365" step="1"></label>
+      <label data-egen>Dager hjemme<input data-k="off" type="number" inputmode="numeric" min="1" max="365" step="1"></label>
+      <label data-start>Første dag på jobb (tom = samme dato)<input type="date" data-k="start"></label>
+      <label>Timer per arbeidsdag<input data-k="hrs" inputmode="decimal" placeholder="Som før"></label>
+      <label>Timelønn (kr)<input data-k="rate" inputmode="decimal" placeholder="Som før"></label>
+      <label>Tillegg i snitt (%)<input data-k="tillegg" inputmode="decimal" placeholder="Som før"></label>
+    </div><p class="hint feil" role="alert"></p><button type="button" data-fjern>Fjern byttet</button>`;
+    const type=f.querySelector('[data-type]'),feil=f.querySelector('.feil');
+    const vis=()=>{
+      const e=erEgen(b),uke=!e&&b.on+'/'+b.off==='5/2';
+      type.value=e?'egen':b.on+'/'+b.off;
+      f.querySelectorAll('[data-egen]').forEach(n=>n.hidden=!e);f.querySelector('[data-start]').hidden=uke;
+      feil.textContent=!b.fra?'Velg datoen byttet gjelder fra.':!R.heltall(b.on)||!R.heltall(b.off)?'Skriv hele dager mellom 1 og 365.':'';feil.hidden=!feil.textContent;
+    };
+    f.querySelectorAll('[data-k]').forEach(n=>{n.value=b[n.dataset.k];n.addEventListener('input',()=>{if(erEgen(b))b.egen=true;b[n.dataset.k]=n.value;vis();render()})});
+    type.addEventListener('change',()=>{b.egen=type.value==='egen';if(!b.egen){[b.on,b.off]=type.value.split('/');if(type.value==='5/2')b.start=''}
+      f.querySelectorAll('[data-k]').forEach(n=>n.value=b[n.dataset.k]);vis();render()});
+    const fj=f.querySelector('[data-fjern]');
+    fj.addEventListener('click',()=>{if(!fj.dataset.sikker){fj.dataset.sikker='1';fj.textContent='Trykk igjen for å fjerne';setTimeout(()=>{delete fj.dataset.sikker;fj.textContent='Fjern byttet'},4000);return}
+      bytter.splice(bytter.indexOf(b),1);tegnBytter();render()});
+    vis();box.append(f);
+  });
 }
-function isOn(dayNum){const p=pos(dayNum);return p!==null&&p<ON}
 
 function mv(n){view.setMonth(view.getMonth()+n);render()}
 
 function render(){
   lesRotasjon();save();
-  const now=new Date();const t0=day0(iso(now));
+  const now=new Date(),t0=R.dag(iso(now)),dager=n=>n+(n===1?' dag':' dager');
   // status
-  const p=pos(t0);
-  if(p===null){$('status').innerHTML='<div class="pill"><span>Fyll inn første dag på jobb for å se status.</span></div>'}
+  const s=R.status(ps,t0);
+  $('type').textContent=s?R.navn(R.gjelder(ps,t0)):'';
+  if(!s){$('status').innerHTML='<div class="pill"><span>Fyll inn første dag på jobb for å se status.</span></div>'}
   else{
-    const on=p<ON;
-    const left=on?ON-p:CYC-p; // days until switch
-    const nextOn=on?left+(CYC-ON):left;
+    const neste=ps.find(p=>p.fra!=null&&p.fra>t0);
     $('status').innerHTML=
-      `<div class="pill ${on?'on':'off'}"><b>${on?'På jobb':'Hjemme'}</b><span>${on?`Dag ${p+1} av ${ON}`:`Dag ${p-ON+1} av ${CYC-ON}`}</span></div>`+
-      `<div class="pill"><b>${left} ${left===1?'dag':'dager'}</b><span>${on?'til du kommer hjem':'til du skal på jobb'}</span></div>`+
-      `<div class="pill"><b>${nextOn} ${nextOn===1?'dag':'dager'}</b><span>til neste rotasjon starter</span></div>`;
+      `<div class="pill ${s.jobb?'on':'off'}"><b>${s.jobb?'På jobb':'Hjemme'}</b><span>Dag ${s.dag} av ${s.av}</span></div>`+
+      `<div class="pill"><b>${dager(s.igjen)}</b><span>${s.jobb?'til du har fri':'til du skal på jobb'}</span></div>`+
+      (neste?`<div class="pill"><b>${dager(neste.fra-t0)}</b><span>til du bytter til ${R.navn(neste)}</span></div>`
+        :s.jobb?`<div class="pill"><b>${dager(s.ut-t0)}</b><span>til neste gang du skal på jobb</span></div>`:'');
   }
-  // calendar
+  // kalender og lønn: hver dag regnes med perioden som gjelder den dagen
   const y=view.getFullYear(),m=view.getMonth();
+  function sum(fra,til){
+    const u={dager:0,timer:0,brutto:0,mangler:false};
+    for(let n=fra;n<=til;n++){if(!R.paaJobb(ps,n))continue;const p=R.gjelder(ps,n),h=p.hrs==null?12:p.hrs;
+      u.dager++;u.timer+=h;if(p.rate==null)u.mangler=true;else u.brutto+=h*p.rate*(1+(p.tillegg||0)/100)}
+    return u;
+  }
   $('mon').textContent=view.toLocaleDateString('nb-NO',{month:'long',year:'numeric'});
-  const first=new Date(y,m,1),dim=new Date(y,m+1,0).getDate();
-  const lead=(first.getDay()+6)%7;
+  const forste=Date.UTC(y,m,1)/864e5,siste=Date.UTC(y,m+1,0)/864e5,lead=(new Date(y,m,1).getDay()+6)%7;
   let h=['ma','ti','on','to','fr','lø','sø'].map(x=>`<div class="dow">${x}</div>`).join('');
   for(let i=0;i<lead;i++)h+='<div class="d blank"></div>';
-  let days=0;
-  for(let d=1;d<=dim;d++){
-    const n=Date.UTC(y,m,d)/864e5;const on=isOn(n);if(on)days++;
-    h+=`<div class="d${on?' on':''}${n===t0?' today':''}">${d}</div>`;
-  }
+  for(let n=forste;n<=siste;n++)h+=`<div class="d${R.paaJobb(ps,n)?' on':''}${n===t0?' today':''}">${n-forste+1}</div>`;
   $('cal').innerHTML=h;
-  // pay
-  const hrs=Number.isFinite(nf('hrs'))?nf('hrs'):12,rate=nf('rate');
-  const til=Number.isFinite(nf('tillegg'))?nf('tillegg'):0,sk=Number.isFinite(nf('skatt'))?nf('skatt'):35;
+  const bm=ps.filter(p=>p.fra!=null&&p.fra>=forste&&p.fra<=siste);
+  $('byttemnd').hidden=!bm.length;
+  $('byttemnd').textContent=bm.map(p=>`Fra ${p.fra-forste+1}.${m+1}. gjelder ${R.navn(p)}.`).join(' ');
+  // lønn
+  const sk=Number.isFinite(nf('skatt'))?nf('skatt'):35,fp=Number.isFinite(nf('fp'))?nf('fp'):12;
   const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-  let ph=row('Arbeidsdager i måneden',pos(t0)===null?'–':days);
-  if(pos(t0)!==null&&Number.isFinite(rate)){
-    const brutto=days*hrs*rate*(1+til/100),netto=brutto*(1-sk/100);
-    ph+=row('Timer',fmt(days*hrs))+row('Brutto (anslag)',fmt(brutto)+' kr')+row('Netto etter '+sk+' % trekk',fmt(netto)+' kr');
-  }else if(pos(t0)!==null){ph+='<p class="hint">Fyll inn timelønn for å se estimat.</p>'}
+  const mnd=sum(forste,siste);
+  let ph=row('Arbeidsdager i måneden',s?mnd.dager:'–');
+  if(s&&mnd.mangler)ph+='<p class="hint">Fyll inn timelønn for å se estimat.</p>';
+  else if(s){
+    ph+=row('Timer',mnd.timer.toLocaleString('nb-NO',{maximumFractionDigits:1}))+row('Brutto (anslag)',fmt(mnd.brutto)+' kr')+row('Netto etter '+sk+' % trekk',fmt(mnd.brutto*(1-sk/100))+' kr');
+  }
   // feriepenger opptjent i kalenderåret
-  const fp=Number.isFinite(nf('fp'))?nf('fp'):12;
-  if(pos(t0)!==null&&Number.isFinite(rate)){
-    let yd=0,ytd=0;
-    for(let mm=0;mm<12;mm++){
-      const dm=new Date(y,mm+1,0).getDate();let c=0;
-      for(let d=1;d<=dm;d++){if(isOn(Date.UTC(y,mm,d)/864e5))c++}
-      yd+=c;
-      if(mm<=m)ytd+=c;
-    }
-    const g=n=>n*hrs*rate*(1+til/100);
+  const nyttaar=Date.UTC(y,0,1)/864e5,aar=sum(nyttaar,Date.UTC(y,11,31)/864e5);
+  if(s&&!aar.mangler){
     ph+='<h2 style="margin-top:16px">Feriepenger opptjent i '+y+'</h2>'+
-      row('Arbeidsdager i året',yd)+
-      row('Brutto hele året',fmt(g(yd))+' kr')+
-      row('Feriepenger ('+fp+' %) hele året',fmt(g(yd)*fp/100)+' kr')+
-      row('Opptjent til og med '+view.toLocaleDateString('nb-NO',{month:'long'}),fmt(g(ytd)*fp/100)+' kr')+
+      row('Arbeidsdager i året',aar.dager)+
+      row('Brutto hele året',fmt(aar.brutto)+' kr')+
+      row('Feriepenger ('+fp+' %) hele året',fmt(aar.brutto*fp/100)+' kr')+
+      row('Opptjent til og med '+view.toLocaleDateString('nb-NO',{month:'long'}),fmt(sum(nyttaar,siste).brutto*fp/100)+' kr')+
       '<p class="hint">Feriepengene tjenes opp i '+y+' og utbetales vanligvis året etter, ofte i juni. Vanlig sats er 10,2 % (4 uker) eller 12 % (5 uker ferie), og 2,3 prosentpoeng ekstra fra fylte 60 år. Sjekk satsen i arbeidskontrakten, og sjekk om tilleggene dine gir feriepenger.</p>';
   }
   $('pay').innerHTML=ph;
 }
-$('rottype').innerHTML=TYPER.map(t=>`<option value="${t}">${t}${t==='5/2'?' (vanlig uke)':''}</option>`).join('')+'<option value="egen">Egen rotasjon …</option>';
-$('rottype').addEventListener('change',()=>{const t=$('rottype').value;egen=t==='egen';if(!egen)[$('on').value,$('off').value]=t.split('/');else{$('on').value=ON;$('off').value=OFF}render();if(egen)$('on').focus()});
+$('rottype').innerHTML=VALG;
+$('rottype').addEventListener('change',()=>{const t=$('rottype').value;egen=t==='egen';[$('on').value,$('off').value]=egen?[ON,OFF]:t.split('/');render();if(egen)$('on').focus()});
 FELT.forEach(id=>$(id).addEventListener('input',render));
+$('nyttBytte').addEventListener('click',()=>{bytter.push({fra:'',on:'5',off:'2',start:'',hrs:'',rate:'',tillegg:''});tegnBytter();render();$('bytter').lastChild.querySelector('input').focus()});
 load();render();startet=true;
 if(DOC)DOC.onSnapshot(d=>{const v=d&&d.exists&&d.data();if(!v)return;if(JSON.stringify(v)===sist)return;fyll(v);startet=false;render();startet=true/* bare vist, ikke lagret på nytt */});
 </script>

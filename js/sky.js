@@ -255,11 +255,10 @@
     loggUt() { const c = cfg(); c.token = ''; lagreCfg(c); status('lokal'); },
     // Les en annen apps data (f.eks. huben som viser studiefremgang). Bare lesing.
     les(ns) { const c = ls.get('sky:ns:' + ns, null); return (c && c.docs) || {}; },
-    // Rotasjonen velges på rotasjon.html og brukes derfra. «reserve» er den gamle innstillingen i Kontrollpanelet.
+    // Periodene fra js/rotasjon.js (siden må laste den). Rotasjonen velges på rotasjon.html og brukes derfra. «reserve» er den gamle innstillingen i Kontrollpanelet.
     rotasjon(reserve) {
       const r = sky.les('rotasjon')['innstillinger/rotasjon'], d = r && r.d;
-      if (d && d.start) return { start: d.start, on: +d.on || 14, off: +d.off || 21 };
-      return reserve && reserve.rotStart ? { start: reserve.rotStart, on: +reserve.rotOn || 14, off: +reserve.rotOff || 21 } : null;
+      return window.Rotasjon.perioder(d && d.start ? d : reserve && reserve.rotStart ? { start: reserve.rotStart, on: reserve.rotOn, off: reserve.rotOff } : null);
     },
     // Hent en annen apps fil fra GitHub og flett den inn i den lokale kopien (bare lesing)
     async hentNs(ns) {

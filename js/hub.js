@@ -57,11 +57,7 @@
   }
 
   /* ---------- Dagens plan ---------- */
-  function rotasjon() {
-    const s = S.rotasjon(P.inst); if (!s) return null;
-    const on = s.on, off = s.off, n = ((dager(s.start, iso()) % (on + off)) + on + off) % (on + off);
-    return n < on ? { jobb: true, dag: n + 1, av: on, igjen: on - n } : { jobb: false, dag: n - on + 1, av: off, igjen: on + off - n };
-  }
+  const rotasjon = () => window.Rotasjon.status(S.rotasjon(P.inst), window.Rotasjon.dag(iso()));
   function vanerIdag() {
     const dagens = P.vaner.filter(v => (v.periode || 'dag') === 'dag');
     const logg = (P.logg[iso()] || {}).verdier || {};
@@ -75,7 +71,7 @@
     const box = $('hubPlan'); if (!box) return;
     const idag = iso(), rader = [];
     const r = rotasjon();
-    if (r) rader.push({ ikon: r.jobb ? '⚙' : '☀', tekst: r.jobb ? `På jobb – dag ${r.dag} av ${r.av}` : `Fri – dag ${r.dag} av ${r.av}`, sub: r.jobb ? `${r.igjen} dager igjen av turen` : `${r.igjen} dager til neste tur`, lenke: 'rotasjon.html' });
+    if (r) rader.push({ ikon: r.jobb ? '⚙' : '☀', tekst: r.jobb ? `På jobb – dag ${r.dag} av ${r.av}` : `Fri – dag ${r.dag} av ${r.av}`, sub: r.jobb ? `${r.igjen} ${r.igjen === 1 ? 'dag' : 'dager'} igjen til du har fri` : `${r.igjen} ${r.igjen === 1 ? 'dag' : 'dager'} til du skal på jobb`, lenke: 'rotasjon.html' });
     P.frister.filter(f => !f.ferdig && f.dato && dager(idag, f.dato) <= 3).sort((a, b) => (a.dato < b.dato ? -1 : 1)).slice(0, 5).forEach(f => {
       const n = dager(idag, f.dato);
       rader.push({ ikon: n < 0 ? '⚠' : '⏰', viktig: n <= 0, tekst: f.tittel, sub: n < 0 ? `Gikk ut ${fmtD(f.dato)}` : n === 0 ? 'Frist i dag' : n === 1 ? 'Frist i morgen' : `Frist ${fmtD(f.dato)}` });
